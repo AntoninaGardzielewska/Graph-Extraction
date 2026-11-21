@@ -1,0 +1,39 @@
+export type Entity = { name: string; type: string }
+export type Relation = { subject: string; predicate: string; object: string }
+export type Extraction = { entities: Entity[]; relations: Relation[] }
+
+export type GraphNode = { id: string; type: string }
+export type GraphLink = { source: string; target: string; predicate: string }
+export type GraphJSON = { nodes: GraphNode[]; links: GraphLink[] }
+
+export type Config = { models: string[]; efforts: string[]; extractors: string[]; sinks: string[] }
+export type ExtractResponse = { extraction: Extraction; graph: GraphJSON }
+
+const BASE = import.meta.env.VITE_API_URL ?? ''
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init?.headers },
+  })
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`
+    try {
+      const body = await res.json()
+      detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail)
+    } catch {
+      /* non-JSON error body */
+    }
+    throw new Error(detail)
+  }
+  return res.json() as Promise<T>
+}
+
+export const getConfig = () => request<Config>('/api/config')
+
+export const extract = (text: string, model: string, effort: string | null, signal?: AbortSignal) =>
+  request<ExtractResponse>('/api/extract', {
+    method: 'POST',
+    body: JSON.stringify({ text, model, effort }),
+    signal,
+  })

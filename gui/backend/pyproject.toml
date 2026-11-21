@@ -1,0 +1,16 @@
+[project]
+name = "graph-extraction-gui-backend"
+version = "0.1.0"
+description = "HTTP API for the Graph-Extraction GUI addon"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.163.1",
+    "graph-extraction[anthropic]",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+graph-extraction = { path = "../..", editable = true }

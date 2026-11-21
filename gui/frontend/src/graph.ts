@@ -1,0 +1,74 @@
+import type { LinkObject, NodeObject } from 'react-force-graph-2d'
+import type { GraphJSON } from './api'
+
+export type Node = NodeObject<{ id: string; type: string }>
+export type Link = LinkObject<Node, { predicate: string }>
+export type Graph = { nodes: Node[]; links: Link[] }
+
+/** force-graph replaces link endpoints with node objects once it runs. */
+export const endId = (end: Link['source']): string =>
+  typeof end === 'object' && end !== null ? String(end.id) : String(end)
+
+export const linkKey = (l: Link) => `${endId(l.source)}|${l.predicate}|${endId(l.target)}`
+
+/**
+ * Merge an incoming graph into the current one. Existing node objects are
+ * kept (so their positions and pins survive); new nodes spawn near the
+ * centre of mass of the graph.
+ */
+export function mergeGraph(current: Graph, incoming: GraphJSON): Graph {
+  const nodes = new Map(current.nodes.map((n) => [n.id, n]))
+  for (const n of incoming.nodes) {
+    const existing = nodes.get(n.id)
+    if (!existing) nodes.set(n.id, { ...n })
+    else if (existing.type === 'UNKNOWN' && n.type !== 'UNKNOWN') existing.type = n.type
+  }
+  const links = new Map(current.links.map((l) => [linkKey(l), l]))
+  for (const l of incoming.links) {
+    const link: Link = { ...l }
+    if (!links.has(linkKey(link))) links.set(linkKey(link), link)
+  }
+  return { nodes: [...nodes.values()], links: [...links.values()] }
+}
+
+export const fromJSON = (g: GraphJSON): Graph => mergeGraph({ nodes: [], links: [] }, g)
+
+/** Stable, readable colour per entity type. */
+const PALETTE = [
+  '#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6',
+  '#ef4444', '#06b6d4', '#65a30d', '#f97316', '#d946ef',
+]
+const assigned = new Map<string, string>()
+export function typeColor(type: string): string {
+  if (type === 'UNKNOWN') return '#94a3b8'
+  let c = assigned.get(type)
+  if (!c) {
+    c = PALETTE[assigned.size % PALETTE.length]
+    assigned.set(type, c)
+  }
+  return c
+}
+
+/** Curve parallel links between the same pair so their labels don't overlap. */
+export function assignCurvature(g: Graph): Graph {
+  const groups = new Map<string, Link[]>()
+  for (const l of g.links) {
+    const [a, b] = [endId(l.source), endId(l.target)].sort()
+    const k = `${a}|${b}`
+    if (!groups.has(k)) groups.set(k, [])
+    groups.get(k)!.push(l)
+  }
+  for (const links of groups.values()) {
+    if (links.length === 1) {
+      links[0].curvature = 0
+      continue
+    }
+    links.forEach((l, i) => {
+      // Spread around 0; flip sign for links stored in the reverse direction
+      // so opposite-direction links don't trace the same arc.
+      const c = (i - (links.length - 1) / 2) * 0.35
+      l.curvature = endId(l.source) < endId(l.target) ? c : -c
+    })
+  }
+  return g
+}
