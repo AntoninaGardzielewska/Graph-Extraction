@@ -1,0 +1,48 @@
+"""Load pipeline configs from YAML files or plain dicts.
+
+Example::
+
+    chunker:
+      name: paragraphs
+      max_chars: 4000
+    extractor:
+      name: llm
+      llm:
+        name: anthropic
+        model: claude-haiku-5-5
+      entity_types: [PERSON, ORGANIZATION, PLACE]
+    sink:
+      name: networkx
+      path: graph.graphml
+
+Every stage can be shortened to just its name (``sink: networkx``).
+"""
+
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from .registry import ConfigError
+
+STAGES = ("chunker", "extractor", "sink")
+
+
+def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
+    """Return a validated config dict from a YAML path or an existing dict."""
+    if isinstance(source, dict):
+        config = source
+    else:
+        path = Path(source)
+        try:
+            config = yaml.safe_load(path.read_text())
+        except OSError as e:
+            raise ConfigError(f"Cannot read config {path}: {e}") from e
+        except yaml.YAMLError as e:
+            raise ConfigError(f"Invalid YAML in {path}: {e}") from e
+    if not isinstance(config, dict):
+        raise ConfigError("Config must be a mapping of stage name -> spec")
+    unknown = set(config) - set(STAGES)
+    if unknown:
+        raise ConfigError(f"Unknown config keys {sorted(unknown)}; expected {list(STAGES)}")
+    return config

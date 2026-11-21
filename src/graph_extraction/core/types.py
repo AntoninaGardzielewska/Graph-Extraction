@@ -1,0 +1,20 @@
+from pydantic import BaseModel, Field
+
+# Field descriptions are part of the JSON schema the LLM sees, so they double
+# as instructions.
+
+
+class Entity(BaseModel):
+    name: str = Field(description="Full canonical name of the entity, as written in the text.")
+    type: str = Field(description="Entity type in UPPER_SNAKE_CASE, e.g. PERSON, ORGANIZATION, GENE.")
+
+
+class Relation(BaseModel):
+    subject: str = Field(description="Name of the source entity; must match an entity name exactly.")
+    predicate: str = Field(description="Relation type in UPPER_SNAKE_CASE, e.g. WORKS_FOR, ENCODES.")
+    object: str = Field(description="Name of the target entity; must match an entity name exactly.")
+
+
+class Extraction(BaseModel):
+    entities: list[Entity]
+    relations: list[Relation]
