@@ -4,13 +4,14 @@ from typing import Any
 
 from ..stages.chunker.base import Chunker
 from ..stages.extractor.base import Extractor
+from ..stages.linker.base import Linker
 from ..stages.sink.base import Sink
 from .config import load_config
 from .registry import build_spec
 
 
 class Pipeline:
-    """text -> chunker -> extractor -> sink.
+    """text -> chunker -> extractor -> linker -> sink.
 
     Usage::
 
@@ -22,10 +23,17 @@ class Pipeline:
     ``close()`` is called.
     """
 
-    def __init__(self, extractor: Extractor, sink: Sink, chunker: Chunker | None = None):
+    def __init__(
+        self,
+        extractor: Extractor,
+        sink: Sink,
+        chunker: Chunker | None = None,
+        linker: Linker | None = None,
+    ):
         self.extractor = extractor
         self.sink = sink
         self.chunker = chunker
+        self.linker = linker
 
     @classmethod
     def from_config(cls, config: str | Path | dict[str, Any]) -> "Pipeline":
@@ -33,6 +41,7 @@ class Pipeline:
         return cls(
             chunker=build_spec("chunker", cfg.get("chunker"), default="none"),
             extractor=build_spec("extractor", cfg.get("extractor")),
+            linker=build_spec("linker", cfg.get("linker"), default="none"),
             sink=build_spec("sink", cfg.get("sink")),
         )
 
@@ -46,7 +55,10 @@ class Pipeline:
         for text in texts:
             for chunk in self._chunks(text):
                 if chunk.strip():
-                    self.sink.write(self.extractor(chunk))
+                    ex = self.extractor(chunk)
+                    if self.linker:
+                        ex = self.linker(ex, chunk)
+                    self.sink.write(ex)
         return self.sink.result()
 
     def close(self) -> None:

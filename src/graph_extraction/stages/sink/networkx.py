@@ -6,13 +6,16 @@ from ...core.types import Extraction
 from .base import Sink
 
 _FORMATS = (".graphml", ".gexf", ".json")
+# GraphML/GEXF attributes must be scalars, so aliases are stored joined.
+ALIAS_SEP = "|"
 
 
 @register("sink", "networkx")
 class NetworkXSink(Sink):
     """Accumulate extractions into a ``networkx.MultiDiGraph``.
 
-    Nodes are entity names (attribute ``type``); edges are keyed by
+    Nodes are entity names (attributes ``type`` and, after linking,
+    ``aliases`` joined with ``|``); edges are keyed by
     predicate. If ``path`` is given the graph is written on ``close()``;
     the format follows the extension (.graphml, .gexf, or .json node-link).
     """
@@ -35,6 +38,13 @@ class NetworkXSink(Sink):
         for ent in ex.entities:
             if ent.name not in self.graph:
                 self.graph.add_node(ent.name, type=ent.type)
+            node = self.graph.nodes[ent.name]
+            if node.get("type") == "OTHER" and ent.type != "OTHER":
+                node["type"] = ent.type
+            if ent.aliases:
+                aliases = [a for a in node.get("aliases", "").split(ALIAS_SEP) if a]
+                aliases += [a for a in ent.aliases if a not in aliases]
+                node["aliases"] = ALIAS_SEP.join(aliases)
         for rel in ex.relations:
             if not self.graph.has_edge(rel.subject, rel.object, key=rel.predicate):
                 self.graph.add_edge(rel.subject, rel.object, key=rel.predicate, predicate=rel.predicate)

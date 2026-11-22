@@ -11,6 +11,9 @@ Example::
         name: anthropic
         model: claude-haiku-5-5
       entity_types: [PERSON, ORGANIZATION, PLACE]
+    linker:
+      name: embedding
+      threshold: 0.85
     sink:
       name: networkx
       path: graph.graphml
@@ -25,7 +28,7 @@ import yaml
 
 from .registry import ConfigError
 
-STAGES = ("chunker", "extractor", "sink")
+STAGES = ("chunker", "extractor", "linker", "sink")
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:

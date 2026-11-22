@@ -1,6 +1,5 @@
-import re
-
 from ...core.registry import register
+from ...core.text import PARAGRAPH_BREAK, SENTENCE_BREAK
 from .base import Chunker
 
 
@@ -27,14 +26,14 @@ class ParagraphChunker(Chunker):
 
     def _pieces(self, text: str) -> list[str]:
         out = []
-        for para in re.split(r"\n\s*\n", text):
+        for para in PARAGRAPH_BREAK.split(text):
             para = para.strip()
             if not para:
                 continue
             if len(para) <= self.max_chars:
                 out.append(para)
                 continue
-            for sent in re.split(r"(?<=[.!?])\s+", para):
+            for sent in SENTENCE_BREAK.split(para):
                 while len(sent) > self.max_chars:
                     out.append(sent[: self.max_chars])
                     sent = sent[self.max_chars :]

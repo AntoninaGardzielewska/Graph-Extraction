@@ -1,6 +1,9 @@
+import zlib
+
+import numpy as np
 import pytest
 
-from graph_extraction import Entity, Extraction, Relation, register
+from graph_extraction import Embedder, Entity, Extraction, Relation, register
 from graph_extraction.llm_clients.base import LLMClient
 
 
@@ -39,3 +42,29 @@ class FakeLLM(LLMClient):
 @pytest.fixture
 def fake_llm():
     return FakeLLM()
+
+
+@register("embedder", "fake")
+class FakeEmbedder(Embedder):
+    """Deterministic vectors keyed by entity name (the text before ':').
+
+    Names in ``table`` get the given vector; others a pseudo-random one, so
+    unrelated names are nearly orthogonal.
+    """
+
+    DIM = 32
+
+    def __init__(self, table: dict[str, list[float]] | None = None):
+        self.table = table or {}
+
+    def _vec(self, text: str):
+        key = text.split(":", 1)[0]
+        if key in self.table:
+            v = np.zeros(self.DIM)
+            v[: len(self.table[key])] = self.table[key]
+        else:
+            v = np.random.default_rng(zlib.crc32(key.encode())).standard_normal(self.DIM)
+        return v / np.linalg.norm(v)
+
+    def embed(self, texts):
+        return np.stack([self._vec(t) for t in texts])

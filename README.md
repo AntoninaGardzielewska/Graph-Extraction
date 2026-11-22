@@ -10,7 +10,7 @@ in biomedical domain.
 ## Install
 
 ```bash
-pip install "graph-extraction[anthropic,networkx]"
+pip install "graph-extraction[anthropic,networkx]"      # add ",embeddings" for the linker
 ```
 
 Set `ANTHROPIC_API_KEY` in your environment.
@@ -30,6 +30,15 @@ extractor:
     effort: low
   entity_types: [GENE, PROTEIN, DISEASE]   # optional; anything else becomes OTHER
   relation_types: [ENCODES, CAUSES]        # optional; other predicates are dropped
+
+linker:                     # optional, default: none (disabled)
+  name: embedding
+  embedder:                 # optional, default: sentence_transformers
+    name: sentence_transformers
+    model: cambridgeltl/SapBERT-from-PubMedBERT-fulltext
+  threshold: 0.85           # min score to merge a mention into a known entity
+  name_weight: 0.6          # score = w*cos(name) + (1-w)*cos(name + context)
+  same_type: true           # only merge entities of the same type (OTHER matches any)
 
 sink:
   name: networkx
@@ -70,9 +79,29 @@ The sink writes its file when the `with` block exits.
 | chunker | `none` | none |
 | chunker | `paragraphs` | `max_chars` |
 | extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens` |
+| linker | `none` | none |
+| linker | `embedding` | `embedder`, `threshold`, `name_weight`, `same_type`, `context_window`, `max_context_chars` |
+| embedder | `sentence_transformers` | `model`, `device`, `batch_size`, `model_kwargs` |
 | llm | `anthropic` | `model`, `effort`, `client_kwargs` |
 | sink | `networkx` | `path` |
 | sink | `jsonl` | `path` (stdout if omitted) |
+
+## Entity linking
+
+Chunks are extracted independently, so one entity can appear under several
+names ("TP53", "p53", "tumor protein p53"). The `embedding` linker embeds each
+entity's name, and its name together with the sentences of the chunk that
+mention it, and compares them with the entities seen so far. A mention that
+scores at least `threshold` is merged: its name is rewritten to the canonical
+name everywhere (relations included) and kept in the entity's `aliases`
+(a `|`-joined node attribute in the NetworkX sink). Otherwise it becomes a new
+entity. State is kept across chunks and `run()` calls.
+
+The linker looks up candidates in a `CandidateIndex`
+(`stages/linker/index.py`). The built-in index grows from the entities seen so
+far. An ontology or knowledge base (UMLS, HGNC, MONDO...) can plug in as
+another index so mentions link to concept IDs; the ontology gives the linker a
+target, it does not replace it.
 
 ## Custom stages
 

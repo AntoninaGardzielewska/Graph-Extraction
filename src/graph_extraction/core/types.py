@@ -1,4 +1,5 @@
 from pydantic import BaseModel, Field
+from pydantic.json_schema import SkipJsonSchema
 
 # Field descriptions are part of the JSON schema the LLM sees, so they double
 # as instructions.
@@ -7,6 +8,9 @@ from pydantic import BaseModel, Field
 class Entity(BaseModel):
     name: str = Field(description="Full canonical name of the entity, as written in the text.")
     type: str = Field(description="Entity type in UPPER_SNAKE_CASE, e.g. PERSON, ORGANIZATION, GENE.")
+    # Filled in by the linker stage: other surface forms merged into this
+    # entity. Hidden from the JSON schema so the LLM never sees it.
+    aliases: SkipJsonSchema[list[str]] = Field(default_factory=list)
 
 
 class Relation(BaseModel):
