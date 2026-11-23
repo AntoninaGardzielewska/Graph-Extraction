@@ -85,6 +85,7 @@ The sink writes its file when the `with` block exits.
 | llm | `anthropic` | `model`, `effort`, `client_kwargs` |
 | sink | `networkx` | `path` |
 | sink | `jsonl` | `path` (stdout if omitted) |
+| sink | `memory` | none; `run()` returns one merged `Extraction` |
 
 ## Entity linking
 
@@ -102,6 +103,77 @@ The linker looks up candidates in a `CandidateIndex`
 far. An ontology or knowledge base (UMLS, HGNC, MONDO...) can plug in as
 another index so mentions link to concept IDs; the ontology gives the linker a
 target, it does not replace it.
+
+## Evaluation
+
+`graph-extraction eval` runs a config over a gold set and scores the output.
+A gold set is a directory with `texts/<id>.txt`, `gold/<id>.json` (an
+`Extraction`) and optionally `manifest.json`, like `data/textbook/`.
+
+```bash
+graph-extraction eval config.yaml                        # all documents
+graph-extraction eval config.yaml -d bio2e-16-2-trp-operon -o out/trp.json -v
+```
+
+It prints a summary table and writes a JSON report (default
+`out/eval/<config name>.json`) with aggregate and per-document metrics, each
+document's prediction, and its matches, false positives and false negatives,
+each FP labelled with a reason (`duplicate`, `wrong_predicate`, `reversed`...).
+
+```python
+from graph_extraction import evaluate, score
+
+report = evaluate("config.yaml", match="fuzzy")    # keywords override the config
+report.exact.relations.f1, report.documents[0].relations.false_negatives
+score(gold, predicted).exact.entities              # pure, two Extractions, no LLM
+```
+
+Each document gets a fresh pipeline built with `Pipeline.from_config`, so the
+linker's state never carries over. The configured sink is swapped for
+`memory`, so nothing is written.
+
+The `evaluation` section is optional; these are the defaults:
+
+```yaml
+evaluation:
+  gold_dir: data/textbook   # relative to the working directory
+  documents: null           # list of ids; null = all (manifest order)
+  output: null              # report path; the CLI then uses out/eval/<config name>.json
+  match: exact              # exact | fuzzy
+  fuzzy_threshold: 0.8      # min token overlap in fuzzy mode
+  case_insensitive: true
+  use_aliases: true         # match aliases as well as names
+  require_type: false       # relation endpoints must have the gold type too
+```
+
+**Metrics.** Every predicted item is a TP or an FP, and every unmatched gold
+item is an FN; precision, recall and F1 follow (0 when undefined).
+
+- `entities`: same concept. `entities_typed`: same concept and type.
+- `relations`: same subject, predicate and object, both endpoints resolved to gold entities.
+- `entity_types` / `predicates`: per-label scores with micro (summed counts)
+  and macro (unweighted mean) averages. Per type is typed, so its micro
+  equals `entities_typed`.
+- `typing`: accuracy and a gold × predicted type confusion matrix over the matched entities.
+- Aggregates sum the counts over documents (micro).
+
+**Matching.** Names are compared after normalisation: NFKC, punctuation
+(hyphens, en dashes, quotes, brackets) to spaces, whitespace collapsed, case
+folded. A prediction matches a gold entity when any of its names or aliases
+equals any gold name or alias. Each gold item matches at most once, in
+prediction order, so later duplicates are FPs. Relation endpoints resolve
+through the entity alignment: "ADH" and "antidiuretic hormone" are the same
+node, duplicates included. Types and predicates are compared in
+UPPER_SNAKE_CASE.
+
+**Fuzzy mode** (`match: fuzzy`) gives partial credit. A prediction with no
+exact match can match a gold name or alias that contains it, or that it
+contains, as whole words ("trp repressor protein" / "trp repressor"). It can
+also match when their token overlap, 2·common / (|a| + |b|), is at least
+`fuzzy_threshold`. Exact matches are assigned first, then fuzzy candidates
+from the best score down. The exact and fuzzy scores are reported side by
+side, and fuzzy matches are marked `"match": "fuzzy"` in the report so you can
+check them by hand.
 
 ## Custom stages
 

@@ -10,6 +10,7 @@ from .stages.extractor import llm as _llm_extractor  # noqa: F401
 from .stages.linker import embedding as _embedding_linker  # noqa: F401
 from .stages.linker import simple as _linkers  # noqa: F401
 from .stages.sink import jsonl as _jsonl  # noqa: F401
+from .stages.sink import memory as _memory  # noqa: F401
 from .stages.sink import networkx as _networkx  # noqa: F401
 
 from .cli import main
@@ -18,21 +19,26 @@ from .core.pipeline import Pipeline
 from .core.registry import ConfigError, RegistryError, available, build, build_spec, register
 from .core.types import Entity, Extraction, Relation
 from .embedders.base import Embedder
+from .evaluation import EvaluationReport, MatchOptions, evaluate, score
 from .stages.linker.base import Linker
 
 __all__ = [
     "ConfigError",
     "Embedder",
     "Entity",
+    "EvaluationReport",
     "Extraction",
     "Linker",
+    "MatchOptions",
     "Pipeline",
     "Relation",
     "RegistryError",
     "available",
     "build",
     "build_spec",
+    "evaluate",
     "load_config",
     "main",
     "register",
+    "score",
 ]
