@@ -19,6 +19,7 @@ class Canonical:
     name: str
     type: str
     aliases: list[str] = field(default_factory=list)
+    id: str | None = None  # ontology concept ID, if linked to one
     name_sum: Any = None  # np.ndarray
     ctx_sum: Any = None  # np.ndarray
 
@@ -44,8 +45,16 @@ class CandidateIndex(ABC):
         """Best candidate by ``w*cos(name) + (1-w)*cos(context)``."""
 
     @abstractmethod
-    def add(self, surface: str, type_: str, name_vec, ctx_vec) -> Canonical:
-        """Create a new canonical entity."""
+    def add(self, surface: str, type_: str, name_vec, ctx_vec, concept=None) -> Canonical:
+        """Create a new canonical entity, named after ``concept`` if given."""
+
+    @abstractmethod
+    def get_id(self, id_: str) -> Canonical | None:
+        """The canonical entity linked to ontology concept ``id_``."""
+
+    @abstractmethod
+    def set_id(self, c: Canonical, id_: str) -> None:
+        """Link an existing canonical entity to ontology concept ``id_``."""
 
     @abstractmethod
     def merge(self, c: Canonical, surface: str, type_: str, name_vec, ctx_vec) -> None:
@@ -61,6 +70,7 @@ class InMemoryIndex(CandidateIndex):
         self._np = np
         self.entities: list[Canonical] = []
         self._by_surface: dict[str, list[Canonical]] = {}
+        self._by_id: dict[str, Canonical] = {}
         self._matrices = None  # cached (names, contexts), rebuilt when dirty
 
     def _key(self, s: str) -> str:
@@ -100,10 +110,23 @@ class InMemoryIndex(CandidateIndex):
         if c not in bucket:
             bucket.append(c)
 
-    def add(self, surface, type_, name_vec, ctx_vec):
+    def get_id(self, id_):
+        return self._by_id.get(id_)
+
+    def set_id(self, c: Canonical, id_: str) -> None:
+        c.id = id_
+        self._by_id[id_] = c
+
+    def add(self, surface, type_, name_vec, ctx_vec, concept=None):
         c = Canonical(name=surface, type=type_, name_sum=name_vec.copy(), ctx_sum=ctx_vec.copy())
+        if concept is not None:
+            c.name, c.type = concept.label, concept.type
+            if surface != concept.label:
+                c.aliases.append(surface)
+            self.set_id(c, concept.id)
         self.entities.append(c)
-        self._index_surface(c, surface)
+        for s in c.surface_forms:
+            self._index_surface(c, s)
         self._matrices = None
         return c
 

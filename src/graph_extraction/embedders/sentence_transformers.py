@@ -31,7 +31,12 @@ class SentenceTransformersEmbedder(Embedder):
                 "pip install graph-extraction[embeddings]"
             ) from e
         self.model = SentenceTransformer(model, device=device, **(model_kwargs or {}))
+        self.model_name = model
         self.batch_size = batch_size
+
+    @property
+    def cache_key(self) -> str:
+        return f"sentence_transformers:{self.model_name}"
 
     def embed(self, texts: list[str]):
         return self.model.encode(

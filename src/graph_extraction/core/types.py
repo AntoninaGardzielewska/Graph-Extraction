@@ -11,6 +11,8 @@ class Entity(BaseModel):
     # Filled in by the linker stage: other surface forms merged into this
     # entity. Hidden from the JSON schema so the LLM never sees it.
     aliases: SkipJsonSchema[list[str]] = Field(default_factory=list)
+    # Ontology concept ID (e.g. MONDO:0007254), set by the linker.
+    id: SkipJsonSchema[str | None] = None
 
 
 class Relation(BaseModel):
