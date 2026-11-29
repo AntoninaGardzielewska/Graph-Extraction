@@ -19,6 +19,9 @@ Example::
       path: graph.graphml
 
 Every stage can be shortened to just its name (``sink: networkx``).
+
+An optional ``evaluation`` section configures ``graph-extraction eval``; the
+pipeline itself ignores it.
 """
 
 from pathlib import Path
@@ -29,6 +32,7 @@ import yaml
 from .registry import ConfigError
 
 STAGES = ("chunker", "extractor", "linker", "sink")
+SECTIONS = (*STAGES, "evaluation")
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
@@ -45,7 +49,7 @@ def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
             raise ConfigError(f"Invalid YAML in {path}: {e}") from e
     if not isinstance(config, dict):
         raise ConfigError("Config must be a mapping of stage name -> spec")
-    unknown = set(config) - set(STAGES)
+    unknown = set(config) - set(SECTIONS)
     if unknown:
-        raise ConfigError(f"Unknown config keys {sorted(unknown)}; expected {list(STAGES)}")
+        raise ConfigError(f"Unknown config keys {sorted(unknown)}; expected {list(SECTIONS)}")
     return config

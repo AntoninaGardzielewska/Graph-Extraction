@@ -91,6 +91,7 @@ The sink writes its file when the `with` block exits.
 | llm | `anthropic` | `model`, `effort`, `client_kwargs` |
 | sink | `networkx` | `path` |
 | sink | `jsonl` | `path` (stdout if omitted) |
+| sink | `memory` | none; `run()` returns one merged `Extraction` |
 
 ## Entity linking
 
@@ -108,6 +109,98 @@ The linker looks up candidates in a `CandidateIndex`
 far. An ontology or knowledge base (UMLS, HGNC, MONDO...) can plug in as
 another index so mentions link to concept IDs; the ontology gives the linker a
 target, it does not replace it.
+
+## Evaluation
+
+`graph-extraction eval` runs a config over a gold set and scores the output.
+A gold set is a directory with `texts/<id>.txt`, `gold/<id>.json` (an
+`Extraction`) and optionally `manifest.json` (a list of `{"id", "split", ...}`),
+like `data/textbook/`, `data/cdr/`, `data/processbank/` or `data/redocred/`.
+
+```bash
+graph-extraction eval config.yaml                        # all documents
+graph-extraction eval config.yaml -d bio2e-16-2-trp-operon -o out/trp.json -v
+graph-extraction eval cdr.yaml -g data/cdr -s test       # another gold set, test split only
+graph-extraction eval cdr.yaml -g data/cdr -s dev -n 20  # a random sample of 20 dev documents
+```
+
+Each gold set has its own entity types and predicates, so use one config per
+gold set with the extractor restricted to them (each `data/<set>/README.md`
+gives the config). When a gold set has several splits and none is chosen, all
+are scored and a warning is logged; report test-split numbers and tune on the
+dev or train split.
+
+It prints a summary table and writes a JSON report (default
+`out/eval/<config name>-<gold set>[-<split>].json`) with aggregate and per-document metrics, each
+document's prediction, and its matches, false positives and false negatives,
+each FP labelled with a reason (`duplicate`, `wrong_predicate`, `reversed`...).
+
+```python
+from graph_extraction import evaluate, score
+
+report = evaluate("config.yaml", match="fuzzy")    # keywords override the config
+report.exact.relations.f1, report.documents[0].relations.false_negatives
+score(gold, predicted).exact.entities              # pure, two Extractions, no LLM
+```
+
+Each document gets a fresh pipeline built with `Pipeline.from_config`, so the
+linker's state never carries over. The configured sink is swapped for
+`memory`, so nothing is written.
+
+The `evaluation` section is optional; these are the defaults:
+
+```yaml
+evaluation:
+  gold_dir: data/textbook   # relative to the working directory (CLI: -g)
+  split: null               # manifest split, e.g. test; null = all (CLI: -s)
+  documents: null           # list of ids; null = all (manifest order) (CLI: -d)
+  limit: null               # score a random sample of this many documents (CLI: -n)
+  seed: 0                   # of that sample (CLI: --seed)
+  output: null              # report path; the CLI then uses out/eval/<config>-<gold set>[-<split>].json
+  match: exact              # exact | fuzzy
+  fuzzy_threshold: 0.8      # min token overlap in fuzzy mode
+  case_insensitive: true
+  strip_determiners: true   # "the chromosomes" matches "chromosomes"
+  use_aliases: true         # match aliases as well as names
+  require_type: false       # relation endpoints must have the gold type too
+```
+
+**Metrics.** Every predicted item is a TP or an FP, and every unmatched gold
+item is an FN; precision, recall and F1 follow (0 when undefined).
+
+- `entities`: same concept. `entities_typed`: same concept and type.
+- `relations`: same subject, predicate and object, both endpoints resolved to gold entities.
+- `relations_unlabeled`: same subject and object, any predicate (direction
+  still counts). Each subject-object pair counts once, however many predicates
+  it has in the gold or the prediction, so it shows whether the edge was found
+  apart from how it was labelled.
+- `entity_types` / `predicates`: per-label scores with micro (summed counts)
+  and macro (unweighted mean) averages. Macro averages over the gold labels
+  only; labels only the prediction uses (such as `OTHER`) are listed with
+  their FPs but don't lower it. Per type is typed, so its micro equals
+  `entities_typed`.
+- `typing`: accuracy and a gold × predicted type confusion matrix over the matched entities.
+- Aggregates sum the counts over documents (micro).
+
+**Matching.** Names are compared after normalisation: NFKC, punctuation
+(hyphens, en dashes, quotes, brackets) to spaces, whitespace collapsed, case
+folded, and one leading determiner (the, a, an, this, that, these, those, its,
+their) dropped when a word is left. A prediction matches a gold entity when any of its names or aliases
+equals any gold name or alias. Each gold item matches at most once, in
+prediction order, so later duplicates are FPs. Relation endpoints resolve
+through the entity alignment: "ADH" and "antidiuretic hormone" are the same
+node, duplicates included. Types and predicates are compared in
+UPPER_SNAKE_CASE.
+
+**Fuzzy mode** (`match: fuzzy`) gives partial credit. A prediction with no
+exact match can match a gold name or alias when their token overlap,
+2·common / (|a| + |b|), is at least `fuzzy_threshold`: "trp repressor
+protein" / "trp repressor" is 0.8. One name merely containing the other is
+not enough ("insulin" / "insulin receptor" is 0.67, a different
+concept). Exact matches are assigned first, then fuzzy candidates
+from the best score down. The exact and fuzzy scores are reported side by
+side, and fuzzy matches are marked `"match": "fuzzy"` in the report so you can
+check them by hand.
 
 ## Custom stages
 
