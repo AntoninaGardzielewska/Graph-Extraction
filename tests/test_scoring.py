@@ -16,8 +16,11 @@ def counts(prf):
     return prf.tp, prf.fp, prf.fn
 
 
+GOLD_ENTITIES = [
+    ("antidiuretic hormone", "HORMONE", ["ADH"]), ("kidneys", "ANATOMICAL_STRUCTURE"), ("water reabsorption", "PROCESS"),
+]
 GOLD = ex(
-    [("antidiuretic hormone", "HORMONE", ["ADH"]), ("kidneys", "ANATOMICAL_STRUCTURE"), ("water reabsorption", "PROCESS")],
+    GOLD_ENTITIES,
     [("antidiuretic hormone", "TARGETS", "kidneys"), ("antidiuretic hormone", "ACTIVATES", "water reabsorption")],
 )
 
@@ -26,7 +29,7 @@ GOLD = ex(
 def test_perfect_match():
     s = score(GOLD, GOLD)
     assert counts(s.exact.entities) == counts(s.exact.entities_typed) == (3, 0, 0)
-    assert counts(s.exact.relations) == (2, 0, 0)
+    assert counts(s.exact.relations) == counts(s.exact.relations_unlabeled) == (2, 0, 0)
     assert s.exact.typing.accuracy == s.exact.predicates.macro.f1 == 1.0
     assert s.fuzzy is None and not s.entities.false_negatives and not s.relations.false_positives
 
@@ -38,6 +41,16 @@ def test_normalisation():
     pred = ex([("Tryptophan-repressor complex", "PROTEIN"), ("e coli", "ORGANISM")])
     assert score(gold, pred).exact.entities.tp == 2
     assert score(gold, pred, case_insensitive=False).exact.entities.tp == 0
+
+
+# A leading determiner is dropped, unless strip_determiners=False; a lone word is kept.
+def test_determiners():
+    assert normalize("The  chromosomes") == normalize("these chromosomes") == "chromosomes"
+    assert normalize("the") == "the" and normalize("vitamin A") == "vitamin a"
+    gold = ex([("the diploid cell", "ENTITY")])
+    pred = ex([("diploid cell", "ENTITY")])
+    assert score(gold, pred).exact.entities.tp == 1
+    assert score(gold, pred, strip_determiners=False).exact.entities.tp == 0
 
 
 # Names match aliases both ways, unless use_aliases=False.
@@ -58,7 +71,8 @@ def test_wrong_type():
     assert m.typing.accuracy == 0.5
     assert m.typing.confusion == {"HORMONE": {"PROTEIN": 1}, "ANATOMICAL_STRUCTURE": {"ANATOMICAL_STRUCTURE": 1}}
     assert counts(m.entity_types.labels["PROTEIN"]) == (0, 1, 0)
-    assert m.entity_types.macro.f1 == pytest.approx(1 / 4)
+    # Macro over the gold types HORMONE 0, ANATOMICAL_STRUCTURE 1, PROCESS 0; PROTEIN is predicted only.
+    assert m.entity_types.macro.f1 == pytest.approx(1 / 3)
 
 
 # require_type=True: a wrongly typed endpoint doesn't resolve.
@@ -107,7 +121,7 @@ def test_relation_reasons():
     assert [r.reason for r in missed] == ["entity_missed"] * 2
 
 
-# Per-predicate scores with micro and macro averages.
+# Per-predicate scores with micro and macro averages; macro is over gold labels only.
 def test_micro_and_macro():
     pred = ex(
         [("ADH", "HORMONE"), ("kidneys", "ANATOMICAL_STRUCTURE")],
@@ -118,7 +132,23 @@ def test_micro_and_macro():
         "ACTIVATES": (0, 0, 1), "INHIBITS": (0, 1, 0), "TARGETS": (1, 0, 0),
     }
     assert p.micro.f1 == pytest.approx(0.5)
-    assert p.macro.f1 == pytest.approx(1 / 3)
+    assert p.macro.f1 == pytest.approx(1 / 2)  # ACTIVATES 0, TARGETS 1; INHIBITS is predicted only
+
+
+# Unlabeled relations ignore the predicate but not the direction; a pair counts once.
+def test_unlabeled_relations():
+    pred = ex(
+        [("ADH", "HORMONE"), ("kidneys", "ANATOMICAL_STRUCTURE"), ("water reabsorption", "PROCESS")],
+        [("ADH", "INHIBITS", "kidneys"), ("ADH", "BINDS", "kidneys"), ("water reabsorption", "ACTIVATES", "ADH")],
+    )
+    s = score(GOLD, pred)
+    assert counts(s.exact.relations) == (0, 3, 2)
+    assert counts(s.exact.relations_unlabeled) == (1, 1, 1)
+    assert [(m.predicted.predicate, m.gold.predicate) for m in s.relations_unlabeled.matches] == [("INHIBITS", "TARGETS")]
+    assert [r.reason for r in s.relations_unlabeled.false_positives] == ["reversed"]
+    # Two gold predicates on one pair are one unlabeled edge.
+    gold = ex(GOLD_ENTITIES, [("ADH", "TARGETS", "kidneys"), ("ADH", "ACTIVATES", "kidneys")])
+    assert counts(score(gold, pred).exact.relations_unlabeled) == (1, 1, 0)
 
 
 # A near-miss name counts only in fuzzy mode and is marked fuzzy.
@@ -147,6 +177,14 @@ def test_fuzzy_threshold(threshold, matched):
     assert score(gold, pred, match="fuzzy", fuzzy_threshold=threshold).fuzzy.entities.tp == matched
 
 
+# A name inside a longer one is not a fuzzy match by itself: "insulin" is not "insulin receptor".
+def test_fuzzy_needs_overlap_not_containment():
+    gold = ex([("insulin receptor", "PROTEIN")])
+    assert score(gold, ex([("insulin", "HORMONE")]), match="fuzzy").fuzzy.entities.tp == 0
+    assert score(gold, ex([("insulin receptors", "PROTEIN")]), match="fuzzy").fuzzy.entities.tp == 0  # 1/2 < 0.8
+    assert score(gold, ex([("the insulin receptor", "PROTEIN")]), match="fuzzy").exact.entities.tp == 1
+
+
 # An exact match wins over an earlier fuzzy candidate.
 def test_exact_beats_fuzzy():
     pred = ex([("trp repressor protein", "PROTEIN"), ("trp repressor", "PROTEIN")])
@@ -159,7 +197,8 @@ def test_exact_beats_fuzzy():
 def test_empty(gold, pred):
     s = score(gold, pred, match="fuzzy")
     for m in (s.exact, s.fuzzy):
-        for v in (m.entities, m.entities_typed, m.relations, m.entity_types.macro, m.predicates.macro):
+        for v in (m.entities, m.entities_typed, m.relations, m.relations_unlabeled, m.entity_types.macro,
+                  m.predicates.macro):
             assert (v.precision, v.recall, v.f1) == (0.0, 0.0, 0.0)
         assert m.typing.accuracy == 0.0
     assert len(s.entities.false_negatives) == len(gold.entities)

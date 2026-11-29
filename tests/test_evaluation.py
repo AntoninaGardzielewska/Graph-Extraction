@@ -104,12 +104,54 @@ def test_unknown_document(gold_dir):
         evaluate(echo(gold_dir, documents=["a", "c"]))
 
 
-# Without -o or evaluation.output, the CLI writes out/eval/<config name>.json.
+# Without -o or evaluation.output, the CLI writes out/eval/<config name>-<gold set>.json.
 def test_cli_default_report_path(gold_dir, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "echo.yaml").write_text(f"extractor: {{name: llm, llm: echo}}\nevaluation: {{gold_dir: {json.dumps(str(gold_dir))}}}\n")
     assert main(["eval", "echo.yaml"]) == 0
-    assert (tmp_path / "out" / "eval" / "echo.json").exists()
+    assert (tmp_path / "out" / "eval" / f"echo-{gold_dir.name}.json").exists()
+
+
+@pytest.fixture
+def split_gold_dir(gold_dir):
+    """gold_dir with a manifest: a is dev, b is test."""
+    manifest = [{"id": "a", "split": "dev"}, {"id": "b", "split": "test"}]
+    (gold_dir / "manifest.json").write_text(json.dumps(manifest))
+    return gold_dir
+
+
+# split keeps one manifest split; it combines with documents.
+def test_split(split_gold_dir):
+    assert [d.id for d in evaluate(echo(split_gold_dir), split="test").documents] == ["b"]
+    assert [d.id for d in evaluate(echo(split_gold_dir, documents=["a", "b"]), split="dev").documents] == ["a"]
+    assert [d.id for d in evaluate(echo(split_gold_dir)).documents] == ["a", "b"]
+
+
+# An unknown split, or a split without a manifest, is a ConfigError.
+def test_bad_split(split_gold_dir, tmp_path):
+    with pytest.raises(ConfigError, match=r"its splits are \['dev', 'test'\]"):
+        evaluate(echo(split_gold_dir), split="train")
+    (split_gold_dir / "manifest.json").unlink()
+    with pytest.raises(ConfigError, match="needs"):
+        evaluate(echo(split_gold_dir), split="test")
+
+
+# limit scores a seeded random sample, in manifest order.
+def test_limit(split_gold_dir):
+    picks = {seed: [d.id for d in evaluate(echo(split_gold_dir), limit=1, seed=seed).documents] for seed in range(6)}
+    assert all(len(p) == 1 for p in picks.values()) and {p[0] for p in picks.values()} == {"a", "b"}
+    assert [d.id for d in evaluate(echo(split_gold_dir), limit=1, seed=3).documents] == picks[3]
+    assert [d.id for d in evaluate(echo(split_gold_dir), limit=5).documents] == ["a", "b"]
+
+
+# One config, another gold set: -g overrides evaluation.gold_dir; the default report name follows it.
+def test_cli_gold_dir_and_split(split_gold_dir, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "echo.yaml").write_text("extractor: {name: llm, llm: echo}\nevaluation: {gold_dir: nowhere}\n")
+    assert main(["eval", "echo.yaml", "-g", str(split_gold_dir), "-s", "test"]) == 0
+    assert "1 documents" in capsys.readouterr().out
+    report = json.loads((tmp_path / "out" / "eval" / f"echo-{split_gold_dir.name}-test.json").read_text())
+    assert report["settings"]["split"] == "test" and report["settings"]["documents"] == ["b"]
 
 
 # A bad evaluation section makes the CLI exit with code 2.

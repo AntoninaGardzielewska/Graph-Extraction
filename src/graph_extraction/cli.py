@@ -9,7 +9,6 @@ import logging
 import sys
 from pathlib import Path
 
-from .core.config import load_config
 from .core.pipeline import Pipeline
 from .core.registry import ConfigError, RegistryError
 from .evaluation.runner import evaluate
@@ -31,18 +30,26 @@ def _logging(verbose: bool) -> None:
 def eval_main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="graph-extraction eval", description="Score CONFIG against a gold set.")
     parser.add_argument("config", help="YAML pipeline config")
+    parser.add_argument("-g", "--gold-dir", help="gold set directory, e.g. data/cdr (default: evaluation.gold_dir)")
+    parser.add_argument("-s", "--split", help="only documents of this manifest split, e.g. test")
     parser.add_argument("-d", "--documents", nargs="+", metavar="ID", help="gold document ids (default: all)")
-    parser.add_argument("-o", "--output", help="JSON report path (default: out/eval/<config name>.json)")
+    parser.add_argument("-n", "--limit", type=int, help="score a random sample of N documents")
+    parser.add_argument("--seed", type=int, help="seed of the sample (default: 0)")
+    parser.add_argument(
+        "-o", "--output", help="JSON report path (default: out/eval/<config name>-<gold set>[-<split>].json)"
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="show warnings and progress")
     args = parser.parse_args(argv)
     _logging(args.verbose)
 
     try:
-        config = load_config(args.config)
-        section = config.get("evaluation")
-        has_output = isinstance(section, dict) and section.get("output")
-        default = None if has_output else Path("out", "eval", f"{Path(args.config).stem}.json")
-        report = evaluate(config, documents=args.documents, output=args.output or default)
+        report = evaluate(
+            args.config, gold_dir=args.gold_dir, split=args.split, documents=args.documents,
+            limit=args.limit, seed=args.seed, output=args.output,
+        )
+        if report.settings.output is None:
+            report.settings.output = report.settings.default_output(Path(args.config).stem)
+            report.write()
     except USER_ERRORS as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
