@@ -13,7 +13,7 @@ in biomedical domain.
 # Option 1: pip
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -e .                   # add ".[embeddings]" for the entity linker
+pip install -e .                   # add ".[embeddings]" for the entity linker, ".[embeddings,ontologies]" for ontologies
 
 # Option 2: uv (https://docs.astral.sh/uv/)
 uv sync                            # add --all-extras for everything
@@ -45,6 +45,14 @@ linker:                     # optional, default: none (disabled)
   threshold: 0.85           # min score to merge a mention into a known entity
   name_weight: 0.6          # score = w*cos(name) + (1-w)*cos(name + context)
   same_type: true           # only merge entities of the same type (OTHER matches any)
+  ontology_threshold: 0.78  # min score to link a mention to an ontology concept
+  unmatched: merge          # with ontologies: merge (keep, no ID) or drop mentions with no concept
+
+ontologies:                 # optional; turns on the linker and sets entity_types
+  - name: obo
+    path: http://purl.obolibrary.org/obo/mondo.obo   # file or URL
+    type: DISEASE
+    prefix: MONDO           # skip terms imported from other ontologies
 
 sink:
   name: networkx
@@ -87,7 +95,9 @@ The sink writes its file when the `with` block exits.
 | extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens` |
 | linker | `none` | none |
 | linker | `embedding` | `embedder`, `threshold`, `name_weight`, `same_type`, `context_window`, `max_context_chars` |
+| linker | `embedding` (ontologies) | `ontologies` (top level), `ontology_threshold`, `unmatched`, `cache_dir` |
 | embedder | `sentence_transformers` | `model`, `device`, `batch_size`, `model_kwargs` |
+| ontology | `obo` | `path`, `type`, `prefix`, `root`, `synonym_scopes` |
 | llm | `anthropic` | `model`, `effort`, `client_kwargs` |
 | sink | `networkx` | `path` |
 | sink | `jsonl` | `path` (stdout if omitted) |
@@ -103,11 +113,39 @@ name everywhere (relations included) and kept in the entity's `aliases`
 (a `|`-joined node attribute in the NetworkX sink). Otherwise it becomes a new
 entity. State is kept across chunks and `run()` calls.
 
-The linker looks up candidates in a `CandidateIndex`
-(`stages/linker/index.py`). The built-in index grows from the entities seen so
-far. An ontology or knowledge base (UMLS, HGNC, MONDO...) can plug in as
-another index so mentions link to concept IDs; the ontology gives the linker a
-target, it does not replace it.
+## Ontologies
+
+List ontologies at the top level of the config and the linker maps mentions to
+their concepts: a mention that equals a label or EXACT synonym (ignoring case),
+or else scores at least `ontology_threshold` (default 0.78) against a concept, is renamed to
+the concept label and gets its ID (`Entity.id`, node attribute `ontology_id`).
+Concepts are scored by their best label/synonym and by `"label: definition"`
+against the mention's context. Each ontology has one entity `type`, and
+`same_type` keeps e.g. genes from linking to diseases.
+
+With ontologies configured:
+
+- the linker defaults to `embedding` (`linker: none` is an error);
+- the extractor's `entity_types` default to the ontologies' types, unless set;
+- `unmatched: merge` keeps mentions with no concept (no ID, merged with each
+  other as above); `unmatched: drop` removes them and their relations.
+
+Ontology embeddings are computed once per ontology file and embedding model and
+cached in `~/.cache/graph_extraction` (`cache_dir`; `null` disables it). The
+first run on a large ontology takes a while; use `prefix` and `root` to keep
+only what you need. Everything is held in memory, which is fine up to a few
+hundred thousand names (MONDO, HPO, GO) but not UMLS-sized vocabularies.
+
+Useful OBO Foundry ontologies (`http://purl.obolibrary.org/obo/<id>.obo`):
+
+| Ontology | Type | `prefix` |
+|---|---|---|
+| `mondo` | DISEASE | `MONDO` |
+| `hp` (root `HP:0000118`) | PHENOTYPE | `HP` |
+| `go` | BIOLOGICAL_PROCESS etc. (use `root`) | `GO` |
+| `chebi` (large; try `chebi_lite`) | CHEMICAL | `CHEBI` |
+| `uberon` | ANATOMY | `UBERON` |
+| `cl` | CELL_TYPE | `CL` |
 
 ## Custom stages
 
