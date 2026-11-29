@@ -10,7 +10,13 @@ in biomedical domain.
 ## Install
 
 ```bash
-pip install "graph-extraction[anthropic,networkx]"      # add ",embeddings" for the linker
+# Option 1: pip
+python -m venv .venv
+source .venv/bin/activate          # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install -e .                   # add ".[embeddings]" for the entity linker
+
+# Option 2: uv (https://docs.astral.sh/uv/)
+uv sync                            # add --all-extras for everything
 ```
 
 Set `ANTHROPIC_API_KEY` in your environment.
