@@ -39,10 +39,17 @@ class JSONGraphSink(Sink):
             key = (rel.subject, rel.predicate, rel.object)
             self._links.setdefault(
                 key,
-                {"source": rel.subject, "target": rel.object, "predicate": rel.predicate},
+                {
+                    "source": rel.subject,
+                    "target": rel.object,
+                    "predicate": rel.predicate,
+                },
             )
         return self.graph
 
     @property
     def graph(self) -> dict:
-        return {"nodes": list(self._nodes.values()), "links": list(self._links.values())}
+        return {
+            "nodes": list(self._nodes.values()),
+            "links": list(self._links.values()),
+        }

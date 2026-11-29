@@ -22,7 +22,9 @@ def test_run_networkx(tmp_path):
 @pytest.mark.parametrize("ext", ["graphml", "gexf", "json"])
 def test_networkx_writes_file_on_close(tmp_path, ext):
     path = tmp_path / "sub" / f"g.{ext}"
-    with Pipeline.from_config(config(tmp_path, {"name": "networkx", "path": str(path)})) as p:
+    with Pipeline.from_config(
+        config(tmp_path, {"name": "networkx", "path": str(path)})
+    ) as p:
         p.run("text")
     assert path.exists() and path.stat().st_size > 0
     if ext == "graphml":
@@ -31,7 +33,9 @@ def test_networkx_writes_file_on_close(tmp_path, ext):
 
 def test_jsonl(tmp_path):
     path = tmp_path / "out.jsonl"
-    with Pipeline.from_config(config(tmp_path, {"name": "jsonl", "path": str(path)})) as p:
+    with Pipeline.from_config(
+        config(tmp_path, {"name": "jsonl", "path": str(path)})
+    ) as p:
         p.run(["a", "b"])
     lines = path.read_text().splitlines()
     assert len(lines) == 2 and json.loads(lines[0])["entities"]
@@ -50,13 +54,17 @@ def test_paragraph_chunker():
     text = "aaaa bbbb.\n\ncccc.\n\n" + "dddd. " * 5
     chunks = ParagraphChunker(max_chars=12)(text)
     assert all(len(c) <= 12 for c in chunks)
-    assert "".join(chunks).replace("\n", "").replace(" ", "") == text.replace("\n", "").replace(" ", "")
+    assert "".join(chunks).replace("\n", "").replace(" ", "") == text.replace(
+        "\n", ""
+    ).replace(" ", "")
 
 
 def test_cli(tmp_path, capsys):
     cfg = tmp_path / "c.yaml"
     out = tmp_path / "g.json"
-    cfg.write_text(f"extractor: {{name: llm, llm: fake}}\nsink: {{name: networkx, path: {out}}}\n")
+    cfg.write_text(
+        f"extractor: {{name: llm, llm: fake}}\nsink: {{name: networkx, path: {out}}}\n"
+    )
     src = tmp_path / "in.txt"
     src.write_text("Some text")
     assert main([str(cfg), str(src)]) == 0

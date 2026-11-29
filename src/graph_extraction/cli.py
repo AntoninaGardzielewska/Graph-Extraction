@@ -15,17 +15,29 @@ from .core.registry import ConfigError, RegistryError
 def _read_inputs(paths: list[str]) -> list[str]:
     if not paths or paths == ["-"]:
         return [sys.stdin.read()]
-    return [sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8") for p in paths]
+    return [
+        sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8")
+        for p in paths
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="graph-extraction", description=__doc__.splitlines()[2])
+    parser = argparse.ArgumentParser(
+        prog="graph-extraction", description=__doc__.splitlines()[2]
+    )
     parser.add_argument("config", help="YAML pipeline config")
-    parser.add_argument("inputs", nargs="*", help="text files to process (default: stdin)")
-    parser.add_argument("-v", "--verbose", action="store_true", help="show warnings and progress")
+    parser.add_argument(
+        "inputs", nargs="*", help="text files to process (default: stdin)"
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="show warnings and progress"
+    )
     args = parser.parse_args(argv)
 
-    logging.basicConfig(level=logging.INFO if args.verbose else logging.ERROR, format="%(levelname)s %(message)s")
+    logging.basicConfig(
+        level=logging.INFO if args.verbose else logging.ERROR,
+        format="%(levelname)s %(message)s",
+    )
 
     try:
         pipeline = Pipeline.from_config(args.config)
@@ -39,7 +51,10 @@ def main(argv: list[str] | None = None) -> int:
 
     # Summarise to stderr so stdout stays clean for sinks that write there.
     if hasattr(result, "number_of_nodes"):
-        print(f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations", file=sys.stderr)
+        print(
+            f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations",
+            file=sys.stderr,
+        )
     return 0
 
 

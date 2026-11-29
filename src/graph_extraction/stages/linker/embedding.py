@@ -70,7 +70,9 @@ class EmbeddingLinker(Linker):
         keep: set[int] = set()
         for i, sent in enumerate(sentences):
             if pattern.search(sent):
-                keep.update(range(max(0, i - self.context_window), i + self.context_window + 1))
+                keep.update(
+                    range(max(0, i - self.context_window), i + self.context_window + 1)
+                )
         ctx = " ".join(sentences[i] for i in sorted(keep) if i < len(sentences))
         return ctx[: self.max_context_chars]
 
@@ -88,7 +90,10 @@ class EmbeddingLinker(Linker):
             return ex
         sentences = split_sentences(text)
         names = [e.name for e in ex.entities]
-        contexts = [f"{e.name}: {ctx}" if (ctx := self.context(e.name, sentences)) else e.name for e in ex.entities]
+        contexts = [
+            f"{e.name}: {ctx}" if (ctx := self.context(e.name, sentences)) else e.name
+            for e in ex.entities
+        ]
         name_vecs = self.embedder.embed(names)
         ctx_vecs = self.embedder.embed(contexts)
 
@@ -97,7 +102,12 @@ class EmbeddingLinker(Linker):
         for ent, name_vec, ctx_vec in zip(ex.entities, name_vecs, ctx_vecs):
             c = self._find(ent)
             if c is None:
-                hit = self.index.search(name_vec, ctx_vec, ent.type if self.same_type else None, self.name_weight)
+                hit = self.index.search(
+                    name_vec,
+                    ctx_vec,
+                    ent.type if self.same_type else None,
+                    self.name_weight,
+                )
                 if hit is not None and hit[1] >= self.threshold:
                     c = hit[0]
                     log.info("Linked %r -> %r (score %.3f)", ent.name, c.name, hit[1])
@@ -114,11 +124,22 @@ class EmbeddingLinker(Linker):
             subj = mapping[r.subject].name if r.subject in mapping else r.subject
             obj = mapping[r.object].name if r.object in mapping else r.object
             if subj == obj and r.subject != r.object:
-                log.warning("Dropping self-loop after linking: %s -%s-> %s", r.subject, r.predicate, r.object)
+                log.warning(
+                    "Dropping self-loop after linking: %s -%s-> %s",
+                    r.subject,
+                    r.predicate,
+                    r.object,
+                )
                 continue
-            relations.setdefault((subj, r.predicate, obj), Relation(subject=subj, predicate=r.predicate, object=obj))
+            relations.setdefault(
+                (subj, r.predicate, obj),
+                Relation(subject=subj, predicate=r.predicate, object=obj),
+            )
 
         return Extraction(
-            entities=[Entity(name=c.name, type=c.type, aliases=list(c.aliases)) for c in touched],
+            entities=[
+                Entity(name=c.name, type=c.type, aliases=list(c.aliases))
+                for c in touched
+            ],
             relations=list(relations.values()),
         )

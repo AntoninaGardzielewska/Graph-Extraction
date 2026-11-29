@@ -47,5 +47,7 @@ def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
         raise ConfigError("Config must be a mapping of stage name -> spec")
     unknown = set(config) - set(STAGES)
     if unknown:
-        raise ConfigError(f"Unknown config keys {sorted(unknown)}; expected {list(STAGES)}")
+        raise ConfigError(
+            f"Unknown config keys {sorted(unknown)}; expected {list(STAGES)}"
+        )
     return config

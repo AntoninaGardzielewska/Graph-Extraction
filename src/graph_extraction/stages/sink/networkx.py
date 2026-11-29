@@ -31,7 +31,9 @@ class NetworkXSink(Sink):
         self._nx = nx
         self.path = Path(path) if path else None
         if self.path and self.path.suffix not in _FORMATS:
-            raise ValueError(f"Unsupported graph file type {self.path.suffix!r}; use one of {_FORMATS}")
+            raise ValueError(
+                f"Unsupported graph file type {self.path.suffix!r}; use one of {_FORMATS}"
+            )
         self.graph = nx.MultiDiGraph()
 
     def write(self, ex: Extraction) -> None:
@@ -47,7 +49,9 @@ class NetworkXSink(Sink):
                 node["aliases"] = ALIAS_SEP.join(aliases)
         for rel in ex.relations:
             if not self.graph.has_edge(rel.subject, rel.object, key=rel.predicate):
-                self.graph.add_edge(rel.subject, rel.object, key=rel.predicate, predicate=rel.predicate)
+                self.graph.add_edge(
+                    rel.subject, rel.object, key=rel.predicate, predicate=rel.predicate
+                )
 
     def result(self):
         return self.graph

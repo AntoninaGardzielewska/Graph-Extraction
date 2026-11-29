@@ -86,7 +86,9 @@ class InMemoryIndex(CandidateIndex):
                 np.stack([self._unit(c.ctx_sum) for c in self.entities]),
             )
         names, contexts = self._matrices
-        scores = name_weight * (names @ name_vec) + (1 - name_weight) * (contexts @ ctx_vec)
+        scores = name_weight * (names @ name_vec) + (1 - name_weight) * (
+            contexts @ ctx_vec
+        )
         if type_ is not None:
             mask = np.array([compatible(c.type, type_) for c in self.entities])
             scores = np.where(mask, scores, -np.inf)
@@ -101,7 +103,9 @@ class InMemoryIndex(CandidateIndex):
             bucket.append(c)
 
     def add(self, surface, type_, name_vec, ctx_vec):
-        c = Canonical(name=surface, type=type_, name_sum=name_vec.copy(), ctx_sum=ctx_vec.copy())
+        c = Canonical(
+            name=surface, type=type_, name_sum=name_vec.copy(), ctx_sum=ctx_vec.copy()
+        )
         self.entities.append(c)
         self._index_surface(c, surface)
         self._matrices = None

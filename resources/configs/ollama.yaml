@@ -1,0 +1,15 @@
+chunker:
+  name: paragraphs
+  max_chars: 4000
+
+extractor:
+  name: llm
+  llm:
+    name: ollama
+    model: qwen2.5:7b-instruct
+  entity_types: [GENE, PROTEIN, DISEASE]
+  relation_types: [ENCODES, CAUSES]
+
+sink:
+  name: networkx
+  path: out/graph.graphml

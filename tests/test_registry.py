@@ -7,7 +7,7 @@ def test_builtins_registered_on_import():
     assert "llm" in available("extractor")
     assert {"networkx", "jsonl"} <= set(available("sink"))
     assert {"none", "paragraphs"} <= set(available("chunker"))
-    assert "anthropic" in available("llm")
+    assert {"anthropic", "ollama"} <= set(available("llm"))
 
 
 def test_unknown_name_lists_alternatives():

@@ -22,7 +22,9 @@ class JSONLSink(Sink):
             if self.path:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
                 # Truncate on first open; append if reopened after close().
-                self._fh = self.path.open("a" if self._started else "w", encoding="utf-8")
+                self._fh = self.path.open(
+                    "a" if self._started else "w", encoding="utf-8"
+                )
                 self._started = True
             else:
                 self._fh = sys.stdout

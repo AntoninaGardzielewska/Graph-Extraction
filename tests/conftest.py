@@ -32,9 +32,13 @@ class FakeLLM(LLMClient):
             ],
             relations=[
                 Relation(subject="INS", predicate="encodes", object="insulin"),
-                Relation(subject="INS", predicate="ENCODES", object="insulin"),  # duplicate
+                Relation(
+                    subject="INS", predicate="ENCODES", object="insulin"
+                ),  # duplicate
                 Relation(subject="insulin", predicate="produced in", object="pancreas"),
-                Relation(subject="insulin", predicate="LOWERS", object="blood sugar"),  # dangling
+                Relation(
+                    subject="insulin", predicate="LOWERS", object="blood sugar"
+                ),  # dangling
             ],
         )
 
@@ -63,7 +67,9 @@ class FakeEmbedder(Embedder):
             v = np.zeros(self.DIM)
             v[: len(self.table[key])] = self.table[key]
         else:
-            v = np.random.default_rng(zlib.crc32(key.encode())).standard_normal(self.DIM)
+            v = np.random.default_rng(zlib.crc32(key.encode())).standard_normal(
+                self.DIM
+            )
         return v / np.linalg.norm(v)
 
     def embed(self, texts):

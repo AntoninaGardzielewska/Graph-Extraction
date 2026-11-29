@@ -21,6 +21,29 @@ uv sync                            # add --all-extras for everything
 
 Set `ANTHROPIC_API_KEY` in your environment.
 
+## Local Ollama
+
+Install Ollama and download a model in PowerShell:
+
+```powershell
+ollama pull qwen2.5:7b-instruct
+ollama run qwen2.5:7b-instruct "Say hello in one sentence."
+curl.exe http://localhost:11434/api/tags
+```
+
+Keep Ollama running locally, install the graph output dependency, then run the
+starter config:
+
+```powershell
+uv sync --extra networkx
+uv run graph-extraction resources/configs/ollama.yaml input.txt -v
+```
+
+The Ollama provider uses `http://localhost:11434` by default and requests
+schema-constrained JSON for extraction. Edit `resources/configs/ollama.yaml` to
+choose another model or change the allowed entity and relation types. No API key
+or Ollama Python package is required.
+
 ## Config
 
 ```yaml

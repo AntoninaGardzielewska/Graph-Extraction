@@ -30,8 +30,9 @@ class LLMExtractor(Extractor):
     """Extract entities and relations with an LLM using structured output.
 
     Args:
-        llm: an ``LLMClient`` or an llm stage spec (``"anthropic"`` or
-            ``{"name": "anthropic", "model": ...}``). Defaults to anthropic.
+        llm: an ``LLMClient`` or an llm stage spec (``"anthropic"``,
+            ``"ollama"``, or ``{"name": "ollama", "model": ...}``).
+            Defaults to anthropic.
         entity_types: if given, the model must use only these types; anything
             else is mapped to ``OTHER``.
         relation_types: if given, the model must use only these predicates;
@@ -45,9 +46,17 @@ class LLMExtractor(Extractor):
         relation_types: Sequence[str] | None = None,
         max_tokens: int = 16000,
     ):
-        self.llm = llm if isinstance(llm, LLMClient) else build_spec("llm", llm, default="anthropic")
-        self.entity_types = [upper_snake(t) for t in entity_types] if entity_types else None
-        self.relation_types = [upper_snake(t) for t in relation_types] if relation_types else None
+        self.llm = (
+            llm
+            if isinstance(llm, LLMClient)
+            else build_spec("llm", llm, default="anthropic")
+        )
+        self.entity_types = (
+            [upper_snake(t) for t in entity_types] if entity_types else None
+        )
+        self.relation_types = (
+            [upper_snake(t) for t in relation_types] if relation_types else None
+        )
         self.max_tokens = max_tokens
         self.system = SYSTEM.format(
             entity_scope=(
@@ -92,16 +101,34 @@ class LLMExtractor(Extractor):
 
         relations: dict[tuple[str, str, str], Relation] = {}
         for r in ex.relations:
-            subj, obj, pred = r.subject.strip(), r.object.strip(), upper_snake(r.predicate)
+            subj, obj, pred = (
+                r.subject.strip(),
+                r.object.strip(),
+                upper_snake(r.predicate),
+            )
             if subj not in entities or obj not in entities:
-                log.warning("Dropping relation with unknown entity: %s -%s-> %s", subj, pred, obj)
+                log.warning(
+                    "Dropping relation with unknown entity: %s -%s-> %s",
+                    subj,
+                    pred,
+                    obj,
+                )
                 continue
             if not pred or (self.relation_types and pred not in self.relation_types):
-                log.warning("Dropping relation with disallowed predicate: %s -%s-> %s", subj, pred, obj)
+                log.warning(
+                    "Dropping relation with disallowed predicate: %s -%s-> %s",
+                    subj,
+                    pred,
+                    obj,
+                )
                 continue
-            relations.setdefault((subj, pred, obj), Relation(subject=subj, predicate=pred, object=obj))
+            relations.setdefault(
+                (subj, pred, obj), Relation(subject=subj, predicate=pred, object=obj)
+            )
 
-        return Extraction(entities=list(entities.values()), relations=list(relations.values()))
+        return Extraction(
+            entities=list(entities.values()), relations=list(relations.values())
+        )
 
 
 # Backwards-compatible alias for the old class name.

@@ -6,7 +6,14 @@ export type GraphNode = { id: string; type: string }
 export type GraphLink = { source: string; target: string; predicate: string }
 export type GraphJSON = { nodes: GraphNode[]; links: GraphLink[] }
 
-export type Config = { models: string[]; efforts: string[]; extractors: string[]; sinks: string[] }
+export type ModelOption = { id: string; label: string; provider: string; efforts: string[] }
+export type Config = {
+  default_model: string
+  models: ModelOption[]
+  efforts: string[]
+  extractors: string[]
+  sinks: string[]
+}
 export type ExtractResponse = { extraction: Extraction; graph: GraphJSON }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
