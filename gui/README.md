@@ -36,6 +36,15 @@ npm run dev        # http://localhost:5173, proxies /api to :8000
 
 The backend installs the package in editable mode, so edits under `src/` take effect after uvicorn reloads.
 
+GUI extraction runs are logged to MLflow without storing the submitted text or
+graph output. Docker Compose persists the SQLite tracking database in
+`gui/mlflow/`; set `MLFLOW_TRACKING_URI` or `MLFLOW_EXPERIMENT_NAME` to override
+the defaults. To inspect GUI runs from the repository root, start:
+
+```powershell
+uv run mlflow ui --backend-store-uri sqlite:///gui/mlflow/mlflow.db --port 5001
+```
+
 ## Available models
 
 The GUI's model menu is configured in `backend/app/models.json`. Each entry has

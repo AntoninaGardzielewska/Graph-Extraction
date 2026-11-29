@@ -1,7 +1,8 @@
 import asyncio
 import unittest
+from contextlib import nullcontext
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, call, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 from fastapi import HTTPException
 
@@ -27,12 +28,15 @@ class ModelCatalogTests(unittest.TestCase):
         extraction = main.Extraction(entities=[], relations=[])
         sink = SimpleNamespace(write=lambda _: {"nodes": [], "links": []})
         llm = object()
-        with patch.object(
-            main,
-            "build",
-            side_effect=[llm, lambda _: extraction, sink],
-        ) as build:
-            main._run(main.ExtractRequest(text="example"), model)
+        tracker = Mock()
+        tracker.run.return_value = nullcontext(tracker)
+        with patch.object(main, "ExperimentTracker", return_value=tracker):
+            with patch.object(
+                main,
+                "build",
+                side_effect=[llm, lambda _: extraction, sink],
+            ) as build:
+                main._run(main.ExtractRequest(text="example"), model)
 
         build.assert_has_calls(
             [
@@ -46,19 +50,34 @@ class ModelCatalogTests(unittest.TestCase):
                 call("sink", "json"),
             ]
         )
+        tracker.run.assert_called_once_with("gui-extraction")
+        tracker.log_params.assert_called_once_with(
+            {
+                "model_id": model.id,
+                "provider": model.provider,
+                "model": model.model,
+                "effort": None,
+                "input_characters": 7,
+            }
+        )
+        tracker.log_metrics.assert_called_once()
+        self.assertNotIn("example", repr(tracker.mock_calls))
 
     def test_run_uses_ollama_base_url_environment_override(self):
         model = main.MODELS_BY_ID["ollama/qwen2.5:7b-instruct"]
         extraction = main.Extraction(entities=[], relations=[])
         sink = SimpleNamespace(write=lambda _: {"nodes": [], "links": []})
         llm = object()
-        with patch.dict("os.environ", {"OLLAMA_BASE_URL": "http://ollama:11434"}):
-            with patch.object(
-                main,
-                "build",
-                side_effect=[llm, lambda _: extraction, sink],
-            ) as build:
-                main._run(main.ExtractRequest(text="example"), model)
+        tracker = Mock()
+        tracker.run.return_value = nullcontext(tracker)
+        with patch.object(main, "ExperimentTracker", return_value=tracker):
+            with patch.dict("os.environ", {"OLLAMA_BASE_URL": "http://ollama:11434"}):
+                with patch.object(
+                    main,
+                    "build",
+                    side_effect=[llm, lambda _: extraction, sink],
+                ) as build:
+                    main._run(main.ExtractRequest(text="example"), model)
 
         self.assertEqual(
             build.call_args_list[0],

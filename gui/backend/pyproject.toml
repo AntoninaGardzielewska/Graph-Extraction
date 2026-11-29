@@ -5,7 +5,7 @@ description = "HTTP API for the Graph-Extraction GUI addon"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi>=0.163.1",
-    "graph-extraction[anthropic]",
+    "graph-extraction",
     "uvicorn[standard]>=0.54.0",
 ]
 

@@ -29,6 +29,7 @@ import yaml
 from .registry import ConfigError
 
 STAGES = ("chunker", "extractor", "linker", "sink")
+PIPELINE_OPTIONS = ("tracking", "optimization")
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
@@ -45,9 +46,13 @@ def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
             raise ConfigError(f"Invalid YAML in {path}: {e}") from e
     if not isinstance(config, dict):
         raise ConfigError("Config must be a mapping of stage name -> spec")
-    unknown = set(config) - set(STAGES)
+    unknown = set(config) - set(STAGES) - set(PIPELINE_OPTIONS)
     if unknown:
         raise ConfigError(
-            f"Unknown config keys {sorted(unknown)}; expected {list(STAGES)}"
+            f"Unknown config keys {sorted(unknown)}; expected stages "
+            f"{list(STAGES)} and optional settings {list(PIPELINE_OPTIONS)}"
         )
+    for key in PIPELINE_OPTIONS:
+        if key in config and not isinstance(config[key], dict):
+            raise ConfigError(f"Config section {key!r} must be a mapping")
     return config

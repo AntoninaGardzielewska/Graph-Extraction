@@ -64,6 +64,7 @@ def test_cli(tmp_path, capsys):
     out = tmp_path / "g.json"
     cfg.write_text(
         f"extractor: {{name: llm, llm: fake}}\nsink: {{name: networkx, path: {out}}}\n"
+        "tracking: {enabled: false}\n"
     )
     src = tmp_path / "in.txt"
     src.write_text("Some text")

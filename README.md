@@ -35,7 +35,7 @@ Keep Ollama running locally, install the graph output dependency, then run the
 starter config:
 
 ```powershell
-uv sync --extra networkx
+uv sync
 uv run graph-extraction resources/configs/ollama.yaml input.txt -v
 ```
 
@@ -43,6 +43,115 @@ The Ollama provider uses `http://localhost:11434` by default and requests
 schema-constrained JSON for extraction. Edit `resources/configs/ollama.yaml` to
 choose another model or change the allowed entity and relation types. No API key
 or Ollama Python package is required.
+
+## Optimize and evaluate
+
+Starter files are [experiment_001.yaml](./resources/configs/experiment_001.yaml)
+and its [small labeled benchmark](./resources/benchmarks/experiment_001.yaml).
+The benchmark is a smoke-test example, not a scientifically representative
+evaluation set; replace it with your annotated data before drawing conclusions.
+
+Put each experiment's pipeline, benchmark path, objective, search space, MLflow
+settings, and output path in one YAML file such as `experiment_001.yaml`.
+Labeled benchmark examples live in a separate YAML file referenced by the
+experiment:
+
+```yaml
+examples:
+  - text: TP53 regulates cell growth.
+    entities:
+      - {name: TP53, type: GENE}
+      - {name: cell growth, type: PROCESS}
+    relations:
+      - {subject: TP53, predicate: REGULATES, object: cell growth}
+```
+
+Search-space keys are dotted paths into the pipeline stages; supported
+distributions are `int`, `float`, and `categorical`.
+
+```yaml
+extractor:
+  name: llm
+  llm:
+    name: anthropic
+    model: claude-haiku-5-5
+  entity_types: [GENE, DISEASE, PROCESS]
+  relation_types: [REGULATES]
+
+linker:
+  name: embedding
+  threshold: 0.85
+
+sink: networkx
+
+tracking:
+  tracking_uri: sqlite:///artifacts/mlflow.db
+  experiment_name: biomedical-extraction
+
+optimization:
+  dataset: data/biomedical-validation.yaml
+  output_config: results/experiment_001.best.yaml
+  n_trials: 20
+  objective: graph_f1
+  direction: maximize
+  sampler: tpe
+  seed: 42
+  study_name: biomedical-extraction
+  storage: sqlite:///artifacts/optuna.db # optional; resumes this named study
+  search_space:
+    extractor.llm.model:
+      type: categorical
+      choices: [claude-haiku-5-5, claude-sonnet-5-5]
+    extractor.max_tokens:
+      type: int
+      low: 4000
+      high: 16000
+    linker.threshold:
+      type: float
+      low: 0.7
+      high: 0.98
+```
+
+Run the experiment using only its YAML config path. Relative benchmark and
+output paths are resolved from the experiment file's directory:
+
+```powershell
+uv run graph-extraction-optimize resources/configs/experiment_001.yaml
+```
+
+The objective is selectable from `entity_precision`, `entity_recall`,
+`entity_f1`, `relation_precision`, `relation_recall`, `relation_f1`,
+`graph_precision`, `graph_recall`, and `graph_f1`. Graph metrics micro-average
+exact matches across entity `(name, type)` pairs and relation
+`(subject, predicate, object)` triples. Keep a separate test set for final
+evaluation; repeated tuning against the same benchmark can overfit it.
+
+Each benchmark YAML contains an `examples` list. Every example needs `text`,
+`entities` (`name`, `type`), and `relations` (`subject`, `predicate`, `object`).
+The selected search values are written into `optimization.output_config`.
+The example uses the optional embedding linker; install it with
+`uv sync --extra embeddings` before running that experiment.
+
+## MLflow tracking
+
+CLI runs, Optuna trials, and GUI extractions are tracked in MLflow. The default
+tracking store is `sqlite:///artifacts/mlflow.db`; override it in YAML or with
+`MLFLOW_TRACKING_URI`. Set `tracking.enabled: false` or `MLFLOW_ENABLED=false`
+to disable tracking. Each run records configuration identifiers, counts, and
+timing, but does not log input text or extracted graphs.
+
+```yaml
+tracking:
+  enabled: true
+  tracking_uri: sqlite:///artifacts/mlflow.db
+  experiment_name: graph-extraction
+```
+
+Start the MLflow UI with:
+
+```powershell
+uv run mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db
+```
 
 ## Config
 

@@ -1,4 +1,5 @@
 import os
+import time
 from pathlib import Path
 from typing import Literal
 
@@ -13,6 +14,7 @@ import graph_extraction.llm_clients.ollama  # noqa: F401
 import graph_extraction.stages.extractor.llm  # noqa: F401
 from graph_extraction.core.registry import REGISTER, build
 from graph_extraction.core.types import Extraction
+from graph_extraction.tracking import ExperimentTracker
 
 from . import json_sink  # noqa: F401  (registers the "json" sink)
 
@@ -94,17 +96,38 @@ def config():
 
 
 def _run(req: ExtractRequest, model_option: ModelOption) -> ExtractResponse:
-    llm_options = {**model_option.provider_options, "model": model_option.model}
-    ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
-    if model_option.provider == "ollama" and ollama_base_url:
-        llm_options["base_url"] = ollama_base_url
-    if req.effort is not None:
-        llm_options["effort"] = req.effort
-    llm = build("llm", model_option.provider, **llm_options)
-    extractor = build("extractor", "llm", llm=llm)
-    sink = build("sink", "json")
-    extraction = extractor(req.text)
-    return ExtractResponse(extraction=extraction, graph=sink.write(extraction))
+    tracker = ExperimentTracker()
+    started = time.perf_counter()
+    with tracker.run("gui-extraction"):
+        tracker.log_tags({"source": "gui"})
+        tracker.log_params(
+            {
+                "model_id": model_option.id,
+                "provider": model_option.provider,
+                "model": model_option.model,
+                "effort": req.effort,
+                "input_characters": len(req.text),
+            }
+        )
+        llm_options = {**model_option.provider_options, "model": model_option.model}
+        ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
+        if model_option.provider == "ollama" and ollama_base_url:
+            llm_options["base_url"] = ollama_base_url
+        if req.effort is not None:
+            llm_options["effort"] = req.effort
+        llm = build("llm", model_option.provider, **llm_options)
+        extractor = build("extractor", "llm", llm=llm)
+        sink = build("sink", "json")
+        extraction = extractor(req.text)
+        response = ExtractResponse(extraction=extraction, graph=sink.write(extraction))
+        tracker.log_metrics(
+            {
+                "duration_seconds": time.perf_counter() - started,
+                "entity_count": len(extraction.entities),
+                "relation_count": len(extraction.relations),
+            }
+        )
+        return response
 
 
 @app.post("/api/extract", response_model=ExtractResponse)

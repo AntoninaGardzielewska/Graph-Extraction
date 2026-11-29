@@ -1,0 +1,33 @@
+examples:
+  - text: TP53 regulates cell division.
+    entities:
+      - name: TP53
+        type: GENE
+      - name: cell division
+        type: PROCESS
+    relations:
+      - subject: TP53
+        predicate: REGULATES
+        object: cell division
+
+  - text: Insulin is produced in the pancreas.
+    entities:
+      - name: insulin
+        type: PROTEIN
+      - name: pancreas
+        type: ORGAN
+    relations:
+      - subject: insulin
+        predicate: PRODUCED_IN
+        object: pancreas
+
+  - text: BRCA1 encodes a protein.
+    entities:
+      - name: BRCA1
+        type: GENE
+      - name: protein
+        type: PROTEIN
+    relations:
+      - subject: BRCA1
+        predicate: ENCODES
+        object: protein

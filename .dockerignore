@@ -4,5 +4,8 @@
 **/__pycache__
 **/node_modules
 gui/frontend/dist
+gui/mlflow
+artifacts
+mlruns
 .env
 *.ipynb
