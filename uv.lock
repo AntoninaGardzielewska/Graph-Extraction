@@ -356,22 +356,23 @@ name = "graph-extraction"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "anthropic" },
+    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pydantic" },
     { name = "pyyaml" },
 ]
 
 [package.optional-dependencies]
-anthropic = [
-    { name = "anthropic" },
+all = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "sentence-transformers" },
 ]
 embeddings = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "sentence-transformers" },
-]
-networkx = [
-    { name = "networkx", version = "3.6.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
 [package.dev-dependencies]
@@ -385,14 +386,15 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'anthropic'", specifier = ">=2.8.0" },
-    { name = "networkx", marker = "extra == 'networkx'", specifier = ">=3.4" },
+    { name = "anthropic", specifier = ">=2.8.0" },
+    { name = "graph-extraction", extras = ["embeddings"], marker = "extra == 'all'" },
+    { name = "networkx", specifier = ">=3.4" },
     { name = "numpy", marker = "extra == 'embeddings'", specifier = ">=2.4.6" },
     { name = "pydantic", specifier = ">=2.14.3" },
     { name = "pyyaml", specifier = ">=6.0.3" },
     { name = "sentence-transformers", marker = "extra == 'embeddings'", specifier = ">=6.3.0" },
 ]
-provides-extras = ["anthropic", "networkx", "embeddings"]
+provides-extras = ["embeddings", "all"]
 
 [package.metadata.requires-dev]
 dev = [
