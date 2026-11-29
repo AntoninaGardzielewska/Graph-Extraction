@@ -51,7 +51,9 @@ class AnthropicClient(LLMClient):
             raise RuntimeError("The model declined the request (stop_reason=refusal)")
         return "".join(b.text for b in msg.content if b.type == "text")
 
-    def complete_structured(self, prompt: str, schema: type[T], system: str = "", max_tokens: int = 16000) -> T:
+    def complete_structured(
+        self, prompt: str, schema: type[T], system: str = "", max_tokens: int = 16000
+    ) -> T:
         msg = self.client.messages.parse(
             model=self.model,
             max_tokens=max_tokens,

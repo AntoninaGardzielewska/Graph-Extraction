@@ -1,0 +1,40 @@
+chunker:
+  name: paragraphs
+  max_chars: 4000
+
+extractor:
+  name: llm
+  llm:
+    name: ollama
+    model: qwen2.5:7b-instruct
+  entity_types: [GENE, PROTEIN, ORGAN, PROCESS]
+  relation_types: [ENCODES, REGULATES, PRODUCED_IN]
+  max_tokens: 2048
+
+linker: none
+
+sink:
+  name: networkx
+  path: artifacts/experiment_001.graphml
+
+tracking:
+  enabled: true
+  tracking_uri: sqlite:///artifacts/mlflow.db
+  experiment_name: graph-extraction-experiment-001
+
+optimization:
+  dataset: ../benchmarks/experiment_001.yaml
+  output_config: ../../artifacts/experiment_001.best.yaml
+  n_trials: 3
+  objective: graph_f1
+  direction: maximize
+  sampler: tpe
+  seed: 42
+  study_name: experiment_001
+  storage: sqlite:///artifacts/optuna.db
+  search_space:
+    extractor.max_tokens:
+      type: int
+      low: 512
+      high: 2048
+      step: 512

@@ -9,13 +9,16 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.8.0",
+    "mlflow>=3.0",
     "networkx>=3.4",
+    "optuna>=4.0",
     "pydantic>=2.14.3",
     "pyyaml>=6.0.3",
 ]
 
 [project.scripts]
 graph-extraction = "graph_extraction:main"
+graph-extraction-optimize = "graph_extraction.optimization:main"
 
 [project.optional-dependencies]
 embeddings = [
@@ -35,3 +38,7 @@ dev = [
     "pytest>=9.2.0",
     "python-dotenv>=1.2.4",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "gui/backend/tests"]
+pythonpath = ["gui/backend"]

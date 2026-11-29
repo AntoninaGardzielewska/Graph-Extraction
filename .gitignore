@@ -16,3 +16,6 @@ wheels/
 # Other
 out/
 data/
+artifacts/
+mlruns/
+gui/mlflow/

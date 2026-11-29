@@ -34,13 +34,15 @@ export default function App() {
     getConfig()
       .then((c) => {
         setConfig(c)
-        setModel(c.models[0])
+        setModel(c.default_model)
       })
       .catch((e) => setBackendError(String(e.message ?? e)))
   }, [])
 
+  const selectedModel = config?.models.find((option) => option.id === model)
+
   async function run() {
-    if (!text.trim() || loading) return
+    if (!text.trim() || !selectedModel || loading) return
     abortRef.current = new AbortController()
     setLoading(true)
     setError(null)
@@ -113,17 +115,28 @@ export default function App() {
         <div className="row">
           <label className="field grow">
             <span>Model</span>
-            <select value={model} onChange={(e) => setModel(e.target.value)} disabled={!config}>
-              {config?.models.map((m) => <option key={m}>{m}</option>)}
+            <select
+              value={model}
+              onChange={(e) => {
+                setModel(e.target.value)
+                setEffort('')
+              }}
+              disabled={!config}
+            >
+              {config?.models.map((option) => (
+                <option key={option.id} value={option.id}>{option.label}</option>
+              ))}
             </select>
           </label>
-          <label className="field">
-            <span>Effort</span>
-            <select value={effort} onChange={(e) => setEffort(e.target.value)} disabled={!config}>
-              <option value="">default</option>
-              {config?.efforts.map((m) => <option key={m}>{m}</option>)}
-            </select>
-          </label>
+          {selectedModel && selectedModel.efforts.length > 0 && (
+            <label className="field">
+              <span>Effort</span>
+              <select value={effort} onChange={(e) => setEffort(e.target.value)}>
+                <option value="">default</option>
+                {selectedModel.efforts.map((option) => <option key={option}>{option}</option>)}
+              </select>
+            </label>
+          )}
         </div>
 
         <label className="check">
@@ -132,7 +145,7 @@ export default function App() {
         </label>
 
         <div className="row">
-          <button className="primary grow" onClick={run} disabled={loading || !config || !text.trim()}>
+          <button className="primary grow" onClick={run} disabled={loading || !selectedModel || !text.trim()}>
             {loading ? <span className="spinner" /> : '▶'} {loading ? 'Extracting…' : 'Extract'}
           </button>
           {loading && <button onClick={() => abortRef.current?.abort()}>Cancel</button>}

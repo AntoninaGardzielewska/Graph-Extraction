@@ -7,11 +7,14 @@ Runs the pipeline in CONFIG over each INPUT file (or stdin if none / "-").
 import argparse
 import logging
 import sys
+import time
 from pathlib import Path
 
+from .core.config import load_config
 from .core.pipeline import Pipeline
 from .core.registry import ConfigError, RegistryError
 from .evaluation.runner import evaluate
+from .tracking import ExperimentTracker, pipeline_tracking_params
 
 # Errors reported as "error: ..." with exit code 2 instead of a traceback.
 USER_ERRORS = (ConfigError, RegistryError, ImportError, OSError, ValueError)
@@ -20,7 +23,10 @@ USER_ERRORS = (ConfigError, RegistryError, ImportError, OSError, ValueError)
 def _read_inputs(paths: list[str]) -> list[str]:
     if not paths or paths == ["-"]:
         return [sys.stdin.read()]
-    return [sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8") for p in paths]
+    return [
+        sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8")
+        for p in paths
+    ]
 
 
 def _logging(verbose: bool) -> None:
@@ -70,24 +76,59 @@ def main(argv: list[str] | None = None) -> int:
         epilog='To score a config against a gold set, run "graph-extraction eval CONFIG" (see "eval -h").',
     )
     parser.add_argument("config", help="YAML pipeline config")
-    parser.add_argument("inputs", nargs="*", help="text files to process (default: stdin)")
-    parser.add_argument("-v", "--verbose", action="store_true", help="show warnings and progress")
+    parser.add_argument(
+        "inputs", nargs="*", help="text files to process (default: stdin)"
+    )
+    parser.add_argument(
+        "-v", "--verbose", action="store_true", help="show warnings and progress"
+    )
     args = parser.parse_args(argv)
     _logging(args.verbose)
 
     try:
-        pipeline = Pipeline.from_config(args.config)
+        config = load_config(args.config)
+        pipeline = Pipeline.from_config(config)
         texts = _read_inputs(args.inputs)
     except USER_ERRORS as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
 
-    with pipeline:
-        result = pipeline.run(texts)
+    tracker = ExperimentTracker(config.get("tracking"))
+    started = time.perf_counter()
+    with tracker.run("cli-extraction"):
+        tracker.log_tags({"source": "cli"})
+        tracker.log_params(
+            {
+                **pipeline_tracking_params(config),
+                "input_count": len(texts),
+                "input_characters": sum(map(len, texts)),
+            }
+        )
+        with pipeline:
+            result = pipeline.run(texts)
+        metrics = {"duration_seconds": time.perf_counter() - started}
+        if hasattr(result, "number_of_nodes"):
+            metrics.update(
+                {
+                    "entity_count": result.number_of_nodes(),
+                    "relation_count": result.number_of_edges(),
+                }
+            )
+        elif isinstance(result, list):
+            metrics.update(
+                {
+                    "entity_count": sum(len(item.entities) for item in result),
+                    "relation_count": sum(len(item.relations) for item in result),
+                }
+            )
+        tracker.log_metrics(metrics)
 
     # Summarise to stderr so stdout stays clean for sinks that write there.
     if hasattr(result, "number_of_nodes"):
-        print(f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations", file=sys.stderr)
+        print(
+            f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations",
+            file=sys.stderr,
+        )
     return 0
 
 

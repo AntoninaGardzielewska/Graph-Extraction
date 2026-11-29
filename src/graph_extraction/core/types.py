@@ -6,17 +6,27 @@ from pydantic.json_schema import SkipJsonSchema
 
 
 class Entity(BaseModel):
-    name: str = Field(description="Full canonical name of the entity, as written in the text.")
-    type: str = Field(description="Entity type in UPPER_SNAKE_CASE, e.g. PERSON, ORGANIZATION, GENE.")
+    name: str = Field(
+        description="Full canonical name of the entity, as written in the text."
+    )
+    type: str = Field(
+        description="Entity type in UPPER_SNAKE_CASE, e.g. PERSON, ORGANIZATION, GENE."
+    )
     # Filled in by the linker stage: other surface forms merged into this
     # entity. Hidden from the JSON schema so the LLM never sees it.
     aliases: SkipJsonSchema[list[str]] = Field(default_factory=list)
 
 
 class Relation(BaseModel):
-    subject: str = Field(description="Name of the source entity; must match an entity name exactly.")
-    predicate: str = Field(description="Relation type in UPPER_SNAKE_CASE, e.g. WORKS_FOR, ENCODES.")
-    object: str = Field(description="Name of the target entity; must match an entity name exactly.")
+    subject: str = Field(
+        description="Name of the source entity; must match an entity name exactly."
+    )
+    predicate: str = Field(
+        description="Relation type in UPPER_SNAKE_CASE, e.g. WORKS_FOR, ENCODES."
+    )
+    object: str = Field(
+        description="Name of the target entity; must match an entity name exactly."
+    )
 
 
 class Extraction(BaseModel):

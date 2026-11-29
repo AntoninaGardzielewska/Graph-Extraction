@@ -36,6 +36,29 @@ npm run dev        # http://localhost:5173, proxies /api to :8000
 
 The backend installs the package in editable mode, so edits under `src/` take effect after uvicorn reloads.
 
+GUI extraction runs are logged to MLflow without storing the submitted text or
+graph output. Docker Compose persists the SQLite tracking database in
+`gui/mlflow/`; set `MLFLOW_TRACKING_URI` or `MLFLOW_EXPERIMENT_NAME` to override
+the defaults. To inspect GUI runs from the repository root, start:
+
+```powershell
+uv run mlflow ui --backend-store-uri sqlite:///gui/mlflow/mlflow.db --port 5001
+```
+
+## Available models
+
+The GUI's model menu is configured in `backend/app/models.json`. Each entry has
+a unique `id`, display `label`, registered `provider`, provider model ID, and
+optional `efforts` and `provider_options`. The `default_model` field selects
+the initial choice. The backend uses the selected entry to construct the
+provider, so adding another model from an already registered provider only
+requires adding an entry here.
+
+The catalogue includes an Ollama example. Local development uses its
+`http://localhost:11434` default. Docker Compose sets `OLLAMA_BASE_URL` to
+`http://host.docker.internal:11434` so the backend can reach Ollama on the host;
+override that environment variable if Ollama is running elsewhere.
+
 ## Using the graph
 
 | Action | Result |
@@ -64,4 +87,8 @@ gui/
 
 ## API
 
-`POST /api/extract`, body `{"text": "...", "model": "claude-haiku-5-5", "effort": "low" | null}`, returns the raw `Extraction` and the graph as `{nodes, links}`.
+`GET /api/config` returns the configured model choices and their supported
+efforts. `POST /api/extract`, body
+`{"text": "...", "model": "claude-haiku-5-5", "effort": "low" | null}`,
+returns the raw `Extraction` and the graph as `{nodes, links}`. `model` is a
+catalogue entry ID and may be omitted to use `default_model`.

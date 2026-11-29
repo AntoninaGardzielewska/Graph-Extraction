@@ -1,7 +1,15 @@
 import networkx as nx
 import pytest
 
-from graph_extraction import ConfigError, Entity, Extraction, Pipeline, Relation, available, build
+from graph_extraction import (
+    ConfigError,
+    Entity,
+    Extraction,
+    Pipeline,
+    Relation,
+    available,
+    build,
+)
 from graph_extraction.stages.extractor.base import Extractor
 from graph_extraction.stages.linker.embedding import EmbeddingLinker
 from graph_extraction.stages.linker.simple import NoLinker
@@ -32,10 +40,18 @@ def test_registered():
 
 def test_merges_across_chunks_and_rewrites_relations():
     lk = linker()
-    first = lk(ex([("TP53", "GENE"), ("cancer", "DISEASE")]), "TP53 is linked to cancer.")
+    first = lk(
+        ex([("TP53", "GENE"), ("cancer", "DISEASE")]), "TP53 is linked to cancer."
+    )
     assert [e.name for e in first.entities] == ["TP53", "cancer"]
 
-    out = lk(ex([("p53", "GENE"), ("apoptosis", "PROCESS")], [("p53", "REGULATES", "apoptosis")]), "p53 regulates apoptosis.")
+    out = lk(
+        ex(
+            [("p53", "GENE"), ("apoptosis", "PROCESS")],
+            [("p53", "REGULATES", "apoptosis")],
+        ),
+        "p53 regulates apoptosis.",
+    )
     tp53 = next(e for e in out.entities if e.name == "TP53")
     assert tp53.aliases == ["p53"]
     assert [(r.subject, r.object) for r in out.relations] == [("TP53", "apoptosis")]
@@ -81,7 +97,9 @@ def test_exact_name_ignores_type_gating():
 
 
 def test_merge_within_chunk_drops_self_loop():
-    out = linker()(ex([("TP53", "GENE"), ("p53", "GENE")], [("TP53", "SAME_AS", "p53")]), "")
+    out = linker()(
+        ex([("TP53", "GENE"), ("p53", "GENE")], [("TP53", "SAME_AS", "p53")]), ""
+    )
     assert [e.name for e in out.entities] == ["TP53"]
     assert out.relations == []
 
@@ -99,7 +117,9 @@ def test_context_is_embedded():
     seen: list[str] = []
     embed = emb.embed
     emb.embed = lambda texts: (seen.extend(texts), embed(texts))[1]
-    EmbeddingLinker(embedder=emb)(ex([("INS", "GENE"), ("x", "OTHER")]), "INS encodes insulin. Other.")
+    EmbeddingLinker(embedder=emb)(
+        ex([("INS", "GENE"), ("x", "OTHER")]), "INS encodes insulin. Other."
+    )
     assert "INS: INS encodes insulin." in seen
     assert "x" in seen  # no mention in the text: name only
 
@@ -119,11 +139,16 @@ class ListExtractor(Extractor):
 
 def test_pipeline_with_linker_and_graphml(tmp_path):
     path = tmp_path / "g.graphml"
-    extractor = ListExtractor([
-        ex([("TP53", "GENE"), ("cancer", "DISEASE")], [("TP53", "CAUSES", "cancer")]),
-        ex([("p53", "GENE"), ("cancer", "DISEASE")], [("p53", "CAUSES", "cancer")]),
-        ex([("tumor protein p53", "GENE")]),
-    ])
+    extractor = ListExtractor(
+        [
+            ex(
+                [("TP53", "GENE"), ("cancer", "DISEASE")],
+                [("TP53", "CAUSES", "cancer")],
+            ),
+            ex([("p53", "GENE"), ("cancer", "DISEASE")], [("p53", "CAUSES", "cancer")]),
+            ex([("tumor protein p53", "GENE")]),
+        ]
+    )
     with Pipeline(extractor, NetworkXSink(str(path)), linker=linker()) as p:
         g = p.run(["a", "b"])
         p.run("c")
@@ -147,11 +172,15 @@ def test_linker_disabled(spec):
 
 
 def test_linker_from_config():
-    p = Pipeline.from_config(config({"name": "embedding", "embedder": "fake", "threshold": 0.9}))
+    p = Pipeline.from_config(
+        config({"name": "embedding", "embedder": "fake", "threshold": 0.9})
+    )
     assert isinstance(p.linker, EmbeddingLinker) and p.linker.threshold == 0.9
     assert set(p.run(["one", "two"]).nodes) == {"INS", "insulin", "pancreas"}
 
 
 def test_linker_bad_config():
     with pytest.raises(ConfigError, match="embedding"):
-        Pipeline.from_config(config({"name": "embedding", "embedder": "fake", "treshold": 0.9}))
+        Pipeline.from_config(
+            config({"name": "embedding", "embedder": "fake", "treshold": 0.9})
+        )

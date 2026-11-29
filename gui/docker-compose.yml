@@ -6,6 +6,13 @@ services:
     env_file:
       - path: ../.env          # ANTHROPIC_API_KEY=sk-ant-...
         required: false
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      MLFLOW_ENABLED: ${MLFLOW_ENABLED:-true}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-sqlite:////mlflow/mlflow.db}
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME:-graph-extraction-gui}
+    volumes:
+      - ./mlflow:/mlflow
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s

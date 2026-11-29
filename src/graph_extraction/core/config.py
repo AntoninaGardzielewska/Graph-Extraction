@@ -32,7 +32,10 @@ import yaml
 from .registry import ConfigError
 
 STAGES = ("chunker", "extractor", "linker", "sink")
-SECTIONS = (*STAGES, "evaluation")
+# Optional settings sections, read by the runners rather than the pipeline.
+# "evaluation" is validated by the evaluation runner itself.
+PIPELINE_OPTIONS = ("tracking", "optimization")
+SECTIONS = (*STAGES, "evaluation", *PIPELINE_OPTIONS)
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
@@ -51,5 +54,11 @@ def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
         raise ConfigError("Config must be a mapping of stage name -> spec")
     unknown = set(config) - set(SECTIONS)
     if unknown:
-        raise ConfigError(f"Unknown config keys {sorted(unknown)}; expected {list(SECTIONS)}")
+        raise ConfigError(
+            f"Unknown config keys {sorted(unknown)}; expected stages "
+            f"{list(STAGES)} and optional settings {list(SECTIONS[len(STAGES):])}"
+        )
+    for key in PIPELINE_OPTIONS:
+        if key in config and not isinstance(config[key], dict):
+            raise ConfigError(f"Config section {key!r} must be a mapping")
     return config

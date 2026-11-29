@@ -1,22 +1,58 @@
 import os
+import time
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # Importing these modules runs their @register decorators.
 import graph_extraction.llm_clients.anthropic  # noqa: F401
+import graph_extraction.llm_clients.ollama  # noqa: F401
 import graph_extraction.stages.extractor.llm  # noqa: F401
 from graph_extraction.core.registry import REGISTER, build
 from graph_extraction.core.types import Extraction
-from graph_extraction.llm_clients.anthropic import AnthropicClient
+from graph_extraction.tracking import ExperimentTracker
 
 from . import json_sink  # noqa: F401  (registers the "json" sink)
 
-MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
-EFFORTS = ["low", "medium", "high", "xhigh", "max"]
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+
+class ModelOption(BaseModel):
+    id: str
+    label: str
+    provider: str
+    model: str
+    efforts: list[Effort] = Field(default_factory=list)
+    provider_options: dict[str, object] = Field(default_factory=dict)
+
+
+class ModelCatalog(BaseModel):
+    default_model: str
+    models: list[ModelOption] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def validate_catalog(self):
+        ids = [model.id for model in self.models]
+        if len(ids) != len(set(ids)):
+            raise ValueError("Model IDs must be unique")
+        if self.default_model not in ids:
+            raise ValueError("default_model must match a configured model ID")
+        providers = set(REGISTER.get("llm", {}))
+        unknown = sorted({model.provider for model in self.models} - providers)
+        if unknown:
+            raise ValueError(f"Unknown LLM providers in model catalog: {unknown}")
+        return self
+
+
+MODEL_CATALOG = ModelCatalog.model_validate_json(
+    Path(__file__).with_name("models.json").read_text(encoding="utf-8")
+)
+MODELS_BY_ID = {model.id: model for model in MODEL_CATALOG.models}
+
 
 app = FastAPI(title="Graph-Extraction GUI")
 app.add_middleware(
@@ -29,8 +65,8 @@ app.add_middleware(
 
 class ExtractRequest(BaseModel):
     text: str = Field(min_length=1, max_length=200_000)
-    model: str = MODELS[0]
-    effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    model: str | None = None
+    effort: Effort | None = None
 
 
 class ExtractResponse(BaseModel):
@@ -46,26 +82,65 @@ def health():
 @app.get("/api/config")
 def config():
     return {
-        "models": MODELS,
-        "efforts": EFFORTS,
+        "default_model": MODEL_CATALOG.default_model,
+        "models": [
+            model.model_dump(include={"id", "label", "provider", "efforts"})
+            for model in MODEL_CATALOG.models
+        ],
+        "efforts": sorted(
+            {effort for model in MODEL_CATALOG.models for effort in model.efforts}
+        ),
         "extractors": sorted(REGISTER.get("extractor", {})),
         "sinks": sorted(REGISTER.get("sink", {})),
     }
 
 
-def _run(req: ExtractRequest) -> ExtractResponse:
-    llm = AnthropicClient(model=req.model, effort=req.effort)
-    extractor = build("extractor", "llm", llm=llm)
-    sink = build("sink", "json")
-    extraction = extractor(req.text)
-    return ExtractResponse(extraction=extraction, graph=sink.write(extraction))
+def _run(req: ExtractRequest, model_option: ModelOption) -> ExtractResponse:
+    tracker = ExperimentTracker()
+    started = time.perf_counter()
+    with tracker.run("gui-extraction"):
+        tracker.log_tags({"source": "gui"})
+        tracker.log_params(
+            {
+                "model_id": model_option.id,
+                "provider": model_option.provider,
+                "model": model_option.model,
+                "effort": req.effort,
+                "input_characters": len(req.text),
+            }
+        )
+        llm_options = {**model_option.provider_options, "model": model_option.model}
+        ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
+        if model_option.provider == "ollama" and ollama_base_url:
+            llm_options["base_url"] = ollama_base_url
+        if req.effort is not None:
+            llm_options["effort"] = req.effort
+        llm = build("llm", model_option.provider, **llm_options)
+        extractor = build("extractor", "llm", llm=llm)
+        sink = build("sink", "json")
+        extraction = extractor(req.text)
+        response = ExtractResponse(extraction=extraction, graph=sink.write(extraction))
+        tracker.log_metrics(
+            {
+                "duration_seconds": time.perf_counter() - started,
+                "entity_count": len(extraction.entities),
+                "relation_count": len(extraction.relations),
+            }
+        )
+        return response
 
 
 @app.post("/api/extract", response_model=ExtractResponse)
 async def extract(req: ExtractRequest):
-    if req.model not in MODELS:
-        raise HTTPException(400, f"Unknown model {req.model!r}")
+    model_id = req.model or MODEL_CATALOG.default_model
+    model_option = MODELS_BY_ID.get(model_id)
+    if model_option is None:
+        raise HTTPException(400, f"Unknown model {model_id!r}")
+    if req.effort is not None and req.effort not in model_option.efforts:
+        raise HTTPException(
+            400, f"Effort {req.effort!r} is not available for model {model_id!r}"
+        )
     try:
-        return await run_in_threadpool(_run, req)
+        return await run_in_threadpool(_run, req, model_option)
     except Exception as e:  # surface API/auth/validation errors to the UI
         raise HTTPException(502, f"{type(e).__name__}: {e}") from e

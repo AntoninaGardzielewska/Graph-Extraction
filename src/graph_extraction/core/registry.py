@@ -27,6 +27,7 @@ def register(stage: str, name: str):
     def deco(cls):
         REGISTER.setdefault(stage, {})[name] = cls
         return cls
+
     return deco
 
 
