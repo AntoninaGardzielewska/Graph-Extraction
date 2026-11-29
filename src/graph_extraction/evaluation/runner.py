@@ -14,7 +14,7 @@ from ..core.registry import ConfigError
 from ..core.types import Extraction
 from ..stages.sink import memory as _memory  # noqa: F401  (registers the "memory" sink)
 from .metrics import Metrics
-from .scoring import Alignment, MatchOptions, Score, metrics, score
+from .scoring import MatchOptions, Score, combine, score
 
 log = logging.getLogger(__name__)
 
@@ -129,15 +129,10 @@ def evaluate(config: str | Path | dict[str, Any], **overrides: Any) -> Evaluatio
             pred = p.run(text)
         docs.append(DocumentReport(id=doc_id, prediction=pred, **dict(score(gold, pred, s))))
 
-    parts = ("entities", "relations", "relations_unlabeled")
-    alignments = [
-        Alignment(**{f: [x for d in docs for x in getattr(getattr(d, part), f)] for f in Alignment.model_fields})
-        for part in parts
-    ]
     report = EvaluationReport(
         settings=s.model_copy(update={"documents": [d.id for d in docs]}),
-        exact=metrics(*alignments),
-        fuzzy=metrics(*alignments, fuzzy=True) if s.match == "fuzzy" else None,
+        exact=combine(docs),
+        fuzzy=combine(docs, fuzzy=True) if s.match == "fuzzy" else None,
         documents=docs,
     )
     if report.settings.output:

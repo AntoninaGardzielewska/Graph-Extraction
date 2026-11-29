@@ -6,6 +6,7 @@ The matching rules are in the README ("Evaluation").
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -277,3 +278,14 @@ def score(gold: Extraction, pred: Extraction, options: MatchOptions | None = Non
         relations=alignments[1],
         relations_unlabeled=alignments[2],
     )
+
+
+def combine(scores: Iterable[Score], fuzzy: bool = False) -> Metrics:
+    """Micro-average several documents' scores (their alignments are pooled)."""
+    scores = list(scores)
+    parts = ("entities", "relations", "relations_unlabeled")
+    alignments = [
+        Alignment(**{f: [x for sc in scores for x in getattr(getattr(sc, part), f)] for f in Alignment.model_fields})
+        for part in parts
+    ]
+    return metrics(*alignments, fuzzy=fuzzy)

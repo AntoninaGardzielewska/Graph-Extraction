@@ -119,12 +119,27 @@ output paths are resolved from the experiment file's directory:
 uv run graph-extraction-optimize resources/configs/experiment_001.yaml
 ```
 
-The objective is selectable from `entity_precision`, `entity_recall`,
-`entity_f1`, `relation_precision`, `relation_recall`, `relation_f1`,
-`graph_precision`, `graph_recall`, and `graph_f1`. Graph metrics micro-average
-exact matches across entity `(name, type)` pairs and relation
-`(subject, predicate, object)` triples. Keep a separate test set for final
-evaluation; repeated tuning against the same benchmark can overfit it.
+Trials are scored with the same matcher as `graph-extraction eval` (see
+[Evaluation](#evaluation)): names are normalised, aliases count (so a mention
+the linker renamed to an ontology label still matches the gold name), and the
+`evaluation` section's match options (`match: fuzzy`, `use_aliases`,
+`require_type`...) apply to both. Every trial keeps the config's `ontologies`
+and `evaluation` sections, and so does the saved best config.
+
+The objective is `<kind>_<precision|recall|f1>`, micro-averaged over all
+examples, where `<kind>` is:
+
+| Kind | Counts as correct | Eval metric |
+|---|---|---|
+| `entity` | same concept and type | `entities_typed` |
+| `entity_untyped` | same concept, any type | `entities` |
+| `relation` | same subject, predicate and object | `relations` |
+| `relation_unlabeled` | same subject and object, any predicate | `relations_unlabeled` |
+| `graph` | typed entities and relations pooled | |
+
+With `match: fuzzy` the fuzzy scores are used. As in eval, a ratio with a
+zero denominator is 0. Keep a separate test set for final evaluation;
+repeated tuning against the same benchmark can overfit it.
 
 Each benchmark YAML contains an `examples` list. Every example needs `text`,
 `entities` (`name`, `type`), and `relations` (`subject`, `predicate`, `object`).

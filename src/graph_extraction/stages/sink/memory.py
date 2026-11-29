@@ -8,8 +8,8 @@ class MemorySink(Sink):
     """Merge everything written into one ``Extraction``, returned by ``result()``.
 
     Merges like the NetworkX sink: entities are keyed by name (an ``OTHER``
-    type is replaced by the first specific one, aliases are combined) and
-    repeated relations are dropped.
+    type is replaced by the first specific one, aliases are combined, the
+    first ontology ID is kept) and repeated relations are dropped.
     """
 
     def __init__(self):
@@ -22,6 +22,8 @@ class MemorySink(Sink):
             if known.type == "OTHER" and ent.type != "OTHER":
                 known.type = ent.type
             known.aliases += [a for a in ent.aliases if a not in known.aliases]
+            if known.id is None:
+                known.id = ent.id
         for rel in ex.relations:
             self.relations.setdefault((rel.subject, rel.predicate, rel.object), rel.model_copy())
 
