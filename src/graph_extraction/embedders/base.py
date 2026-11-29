@@ -14,3 +14,9 @@ class Embedder(ABC):
 
     @abstractmethod
     def embed(self, texts: list[str]) -> "np.ndarray": ...
+
+    @property
+    def cache_key(self) -> str:
+        """Identifies the vector space, for caching ontology embeddings.
+        Override when one class can load different models."""
+        return type(self).__qualname__

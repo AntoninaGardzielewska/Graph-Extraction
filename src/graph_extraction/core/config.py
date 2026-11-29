@@ -22,6 +22,13 @@ Every stage can be shortened to just its name (``sink: networkx``).
 
 An optional ``evaluation`` section configures ``graph-extraction eval``; the
 pipeline itself ignores it.
+
+An optional top-level ``ontologies`` list turns on ontology linking: the
+linker (``embedding`` unless set) maps mentions to concept IDs, and the
+extractor's ``entity_types`` default to the ontologies' types::
+
+    ontologies:
+      - {name: obo, path: data/mondo.obo, type: DISEASE, prefix: MONDO}
 """
 
 from pathlib import Path
@@ -35,7 +42,8 @@ STAGES = ("chunker", "extractor", "linker", "sink")
 # Optional settings sections, read by the runners rather than the pipeline.
 # "evaluation" is validated by the evaluation runner itself.
 PIPELINE_OPTIONS = ("tracking", "optimization")
-SECTIONS = (*STAGES, "evaluation", *PIPELINE_OPTIONS)
+# "ontologies" is a list of ontology specs shared by several stages.
+SECTIONS = (*STAGES, "ontologies", "evaluation", *PIPELINE_OPTIONS)
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
@@ -61,4 +69,7 @@ def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:
     for key in PIPELINE_OPTIONS:
         if key in config and not isinstance(config[key], dict):
             raise ConfigError(f"Config section {key!r} must be a mapping")
+    ontologies = config.get("ontologies")
+    if ontologies is not None and not isinstance(ontologies, list):
+        raise ConfigError("ontologies must be a list of ontology specs")
     return config

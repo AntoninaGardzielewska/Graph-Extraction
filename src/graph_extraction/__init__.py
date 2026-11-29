@@ -1,11 +1,12 @@
 """Knowledge-graph extraction pipelines: text -> chunker -> extractor -> linker -> sink."""
 
 # Import built-in stages so they register themselves. Optional dependencies
-# (networkx, sentence-transformers, numpy) are only imported when a stage is
-# instantiated, so this is safe without the extras installed.
+# (networkx, sentence-transformers, numpy, pronto) are only imported when a
+# stage is instantiated, so this is safe without the extras installed.
 from .embedders import sentence_transformers as _st  # noqa: F401
 from .llm_clients import anthropic as _anthropic  # noqa: F401
 from .llm_clients import ollama as _ollama  # noqa: F401
+from .ontologies import obo as _obo  # noqa: F401
 from .stages.chunker import simple as _chunkers  # noqa: F401
 from .stages.extractor import llm as _llm_extractor  # noqa: F401
 from .stages.linker import embedding as _embedding_linker  # noqa: F401
@@ -28,9 +29,11 @@ from .core.registry import (
 from .core.types import Entity, Extraction, Relation
 from .embedders.base import Embedder
 from .evaluation import EvaluationReport, MatchOptions, evaluate, score
+from .ontologies.base import Concept, Ontology
 from .stages.linker.base import Linker
 
 __all__ = [
+    "Concept",
     "ConfigError",
     "Embedder",
     "Entity",
@@ -38,6 +41,7 @@ __all__ = [
     "Extraction",
     "Linker",
     "MatchOptions",
+    "Ontology",
     "Pipeline",
     "Relation",
     "RegistryError",

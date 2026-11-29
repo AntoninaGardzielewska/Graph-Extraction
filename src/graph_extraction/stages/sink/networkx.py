@@ -15,7 +15,7 @@ class NetworkXSink(Sink):
     """Accumulate extractions into a ``networkx.MultiDiGraph``.
 
     Nodes are entity names (attributes ``type`` and, after linking,
-    ``aliases`` joined with ``|``); edges are keyed by
+    ``aliases`` joined with ``|`` and ``ontology_id``); edges are keyed by
     predicate. If ``path`` is given the graph is written on ``close()``;
     the format follows the extension (.graphml, .gexf, or .json node-link).
     """
@@ -43,6 +43,8 @@ class NetworkXSink(Sink):
             node = self.graph.nodes[ent.name]
             if node.get("type") == "OTHER" and ent.type != "OTHER":
                 node["type"] = ent.type
+            if ent.id:
+                node["ontology_id"] = ent.id
             if ent.aliases:
                 aliases = [a for a in node.get("aliases", "").split(ALIAS_SEP) if a]
                 aliases += [a for a in ent.aliases if a not in aliases]

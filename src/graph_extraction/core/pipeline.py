@@ -1,3 +1,4 @@
+import inspect
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -7,7 +8,7 @@ from ..stages.extractor.base import Extractor
 from ..stages.linker.base import Linker
 from ..stages.sink.base import Sink
 from .config import load_config
-from .registry import build_spec
+from .registry import ConfigError, Spec, build_spec, get
 
 
 class Pipeline:
@@ -38,10 +39,16 @@ class Pipeline:
     @classmethod
     def from_config(cls, config: str | Path | dict[str, Any]) -> "Pipeline":
         cfg = load_config(config)
+        extractor, linker = cfg.get("extractor"), cfg.get("linker")
+        if cfg.get("ontologies"):
+            ontologies = [build_spec("ontology", spec) for spec in cfg["ontologies"]]
+            types = list(dict.fromkeys(o.type for o in ontologies))
+            extractor = _with_default(extractor, "extractor", None, "entity_types", types)
+            linker = _with_default(linker, "linker", "embedding", "ontologies", ontologies, required=True)
         return cls(
             chunker=build_spec("chunker", cfg.get("chunker"), default="none"),
-            extractor=build_spec("extractor", cfg.get("extractor")),
-            linker=build_spec("linker", cfg.get("linker"), default="none"),
+            extractor=build_spec("extractor", extractor),
+            linker=build_spec("linker", linker, default="none"),
             sink=build_spec("sink", cfg.get("sink")),
         )
 
@@ -69,3 +76,26 @@ class Pipeline:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+
+def _with_default(spec: Spec | None, stage: str, default: str | None, param: str, value, required: bool = False):
+    """Add ``param=value`` to a stage spec unless it already sets it.
+
+    Stages that don't take ``param`` are left alone, or rejected when
+    ``required`` (e.g. ontologies with ``linker: none``).
+    """
+    if spec is None:
+        spec = default
+    if spec is None:
+        return None  # build_spec reports the missing stage
+    params = {"name": spec} if isinstance(spec, str) else dict(spec)
+    name = params.get("name") or default
+    if param in params:
+        if required:
+            raise ConfigError(f"Set {param} at the top level of the config, not inside {stage}")
+        return params
+    if param not in inspect.signature(get(stage, name)).parameters:
+        if required:
+            raise ConfigError(f"{stage} {name!r} does not support {param}; use e.g. {stage}: {default}")
+        return params
+    return {**params, "name": name, param: value}
