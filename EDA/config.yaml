@@ -1,0 +1,9 @@
+extractor:
+  name: llm
+  llm:
+    name: anthropic
+    model: claude-haiku-5-5
+  entity_types: [GENE, PROTEIN, HORMONE, CHEMICAL, CELL, ANATOMICAL_STRUCTURE, ORGANISM, DISEASE, PROCESS]
+  relation_types: [PART_OF, IS_A, PRODUCES, ENCODES, BINDS, ACTIVATES, INHIBITS, CONVERTS, PRECURSOR_OF, TARGETS, PARTICIPATES_IN, CAUSES, TREATS, AFFECTS]
+
+sink: memory
