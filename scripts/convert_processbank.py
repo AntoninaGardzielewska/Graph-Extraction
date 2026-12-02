@@ -114,10 +114,10 @@ def convert(ann: str, dropped: Counter) -> Extraction:
             for a in ids[1:]:
                 groups.union(a, ids[0])
     mentions = dict(sorted(mentions.items(), key=lambda m: m[1][0]))
-    pronoun = {i for i, (_, _, s) in mentions.items() if normalize(s, strip_determiners=False) in PRONOUNS}
+    pronoun = {i for i, (_, _, s) in mentions.items() if normalize(s) in PRONOUNS}
     for i, (_, _, s) in mentions.items():
         if i not in pronoun:
-            groups.union(i, ("form", normalize(s, strip_determiners=False) or s))
+            groups.union(i, ("form", normalize(s) or s))
     ents, names = entities({i: m[1:] for i, m in mentions.items() if i not in pronoun}, groups, pick_name)
     by_group = {groups.find(i): n for i, n in names.items()}
     names.update({i: by_group.get(groups.find(i)) for i in pronoun})

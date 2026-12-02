@@ -1,93 +1,81 @@
 # EDA of the gold sets
 
-Exploratory analysis of the five gold sets in `../data/`: what the texts and graphs look
-like, how hard they are, and which one fits this project best (see [Ranking](#ranking)).
+What the five gold sets in `../data/` look like and which fits best. They are used only for
+evaluation: every document is scored, splits don't matter. Bottom line: [Ranking](#ranking).
 
 ## Files
 
-| File | What it is |
-|---|---|
-| `eda.py` | Helpers: `load(name)` reads a set; `doc_table`, `entity_table`, `relation_table` return one row per document, entity or relation; plus the metrics below. |
-| `EDA_<set>.ipynb` | One per set (`bioredirect`, `cdr`, `chemdisgene`, `gutbrainie`, `processbank`), all answering the same 24 questions. |
-| `EDA_comparison.ipynb` | All sets side by side (question 24). |
-| `config.yaml` | The pipeline schema each set is compared with (question 21). |
+- `eda.py`: helpers. `load(name)` reads a set; `doc_table`, `entity_table`, `relation_table`
+  give one row per document, entity or relation.
+- `EDA_<set>.ipynb`: one per set, the same 24 questions.
+- `EDA_comparison.ipynb`: all sets side by side.
 
-Notebooks of dropped sets (textbook, biored, redocred, webnlg, regulatome) are in
-`../data/_dropped/EDA/`.
+## Tested sets
 
-## Datasets
+14 sets were analysed; 5 are kept (below):
 
-| Set | Paper | Data | Licence |
-|---|---|---|---|
-| bioredirect | [Lai et al., Bioinformatics 2025](https://doi.org/10.1093/bioinformatics/btaf226) | [NCBI FTP](https://ftp.ncbi.nlm.nih.gov/pub/lu/BioREDirect/datasets.zip), [GitHub](https://github.com/ncbi-nlp/BioREDirect) | Public domain (US Government work) |
-| cdr | [Li et al., Database 2016](https://doi.org/10.1093/database/baw068) | [NCBI FTP](https://ftp.ncbi.nlm.nih.gov/pub/lu/BC5CDR/CDR_Data.zip) | Free for research |
-| chemdisgene | [Zhang et al., LREC 2022](https://aclanthology.org/2022.lrec-1.116) | [GitHub](https://github.com/chanzuckerberg/ChemDisGene) (`data/curated`) | CC0 |
-| gutbrainie | [Martinelli et al., Findings of EACL 2026](https://arxiv.org/abs/2602.04320) | [GitHub](https://github.com/MMartinelli-hub/GutBrainIE), [challenge page](https://hereditary.dei.unipd.it/challenges/gutbrainie/2025/) | MIT |
-| processbank | [Berant et al., EMNLP 2014](https://aclanthology.org/D14-1159/) | [AI2](https://ai2-public-datasets.s3.amazonaws.com/processbankdata/processbankdata.tar.gz) | Research use; texts are from a copyrighted textbook |
-
-Each is converted by `scripts/convert_<set>.py`; its conversion rules are in
-`data/<set>/README.md`.
+- cdr, chemdisgene, drugprot: entity types fix every direction (cdr also has one predicate).
+- gutbrainie: types fix 84% of directions.
+- cancergenetics: few relations from its events, 62% isolated entities.
+- biored: superseded by bioredirect (the same data plus direction).
+- textbook, redocred, webnlg: dropped earlier - AI generated or biology unrelated.
 
 ## Running
 
-Build the sets first (`uv run python scripts/convert_<set>.py`). Open a notebook with
-the project's `.venv` kernel (`uv sync` installs the dev group: ipykernel, pandas,
-matplotlib), or run one headless from the repo root:
+Build a set with `uv run python scripts/convert_<set>.py`, then open a notebook with the
+`.venv` kernel or run it headless from the repo root. `.venv` is a Linux venv: run from WSL.
 
 ```bash
-uv run --with nbconvert jupyter nbconvert --to notebook --execute --inplace EDA/EDA_cdr.ipynb
+uv run --with nbconvert jupyter nbconvert --to notebook --execute --inplace EDA/EDA_comparison.ipynb
 ```
 
-Each takes 30-90 s.
+## Datasets
 
-## Method
+| Set | Docs | Median words | Source | Licence |
+|---|---|---|---|---|
+| bioredirect | 1,000 | 248 | [Lai et al. 2025](https://doi.org/10.1093/bioinformatics/btaf226), [data](https://github.com/ncbi-nlp/BioREDirect) | Public domain |
+| dimbre | 195 | 289 | [Hong et al. 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12089768/), [data](https://github.com/ScienceNLP-Lab/DiMB-RE) | None stated: research use |
+| pathwaycuration | 350 | 206 | [Pyysalo et al. 2015](https://doi.org/10.1186/1471-2105-16-S10-S2), [data](https://github.com/openbiocorpora/bionlp-st-2013-pc) | CC BY-SA 3.0 |
+| processbank | 200 | 73 | [Berant et al. 2014](https://aclanthology.org/D14-1159/), [data](https://ai2-public-datasets.s3.amazonaws.com/processbankdata/processbankdata.tar.gz) | Research use (textbook texts) |
+| regulatome | 2,521 | 187 | [Nastou et al. 2024](https://doi.org/10.1093/database/baae095), [data](https://zenodo.org/records/10808330) | CC BY 4.0 |
 
-- **No offsets.** Gold files have names, not positions, so mentions are found again:
-  every whole-word, case-insensitive occurrence of an entity's name or aliases.
-  Entities never found have no position (under 0.5% of relations in every set).
-- **Sentences** are split on `.!?` followed by a capital, digit or bracket, and on newlines.
-- **Sentence distance** of a relation is between the closest pair of its ends'
-  occurrences, so cross-sentence shares are a **lower bound**.
-- **Chunks** are the pipeline's paragraph chunker at 4,000 characters.
-- **Graphs** are per document and undirected, isolated entities included.
-
-## Metrics
-
-| Metric | Meaning |
-|---|---|
-| `technical_token_share` | Share of tokens with digits, inner capitals (mRNA), joined parts (Na+/K+) or 13+ letters: a rough jargon proxy. |
-| `entity_char_coverage` | Share of characters inside a found mention. |
-| isolated entities | Share of entities in no relation. High means the set annotates every mention of its types, not only related ones, so extracting only connected entities costs recall. |
-| `components` / `largest_component_share` | Groups of 2+ linked entities per document; share of entities in the biggest. |
-| `largest_shape` | Largest component as `star`, `chain`, `tree` or `mesh` (has cycles). |
-| `documented_undirected` | The set says the relation has no direction (BioREDirect lists them per document under `undirected` in its manifest). |
-| `reverse_exists` | The same predicate also links the two ends the other way round. |
-| direction from text | Share of directed relations whose entity types don't fix the direction: both ends have the same type, or the predicate also links the types the other way round. Only these test whether a model reads direction from the text. |
-| `same_chunk` | Both ends of a relation occur in one pipeline chunk. |
-| near-duplicate pairs | Entity pairs in one document whose names nest as whole words or share 80%+ tokens. |
-| baseline F1 (same sentence) | Link every two entities in one sentence; score unlabelled, undirected pairs. A floor the pipeline should beat. |
+Download and conversion details are in `scripts/convert_<set>.py` and `data/<set>/README.md`.
 
 ## Results
 
-From `EDA_comparison.ipynb` (2026-11-30):
+From `EDA_comparison.ipynb` (2026-12-02):
 
-| Set | Docs | Median words | Entities / 100 words | Relations / 100 words | Entity types | Predicates | Across sentences | Direction from text | Undirected | Isolated entities | Baseline F1 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| bioredirect | 1,000 | 248 | 5.2 | 5.0 | 6 | 8 | 20% | 82% | 13% | 29% | 0.38 |
-| cdr | 1,000 | 189 | 4.3 | 1.3 | 2 | 1 | 27% | 0% | 0% | 57% | 0.23 |
-| chemdisgene | 523 | 231 | 4.6 | 3.2 | 3 | 16 | 23% | 0% | 0% | 39% | 0.32 |
-| gutbrainie | 359 | 238 | 6.3 | 3.7 | 13 | 17 | 13% | 16% | 0% | 44% | 0.30 |
-| processbank | 200 | 73 | 20.1 | 23.4 | 2 | 11 | 14% | 36% | 0% | 0.4% | 0.47 |
+| Set | Predicates in use | Direction from text | Across sentences | Undirected | Isolated entities | Near-duplicates / doc | Baseline F1 | Relations kept |
+|---|---|---|---|---|---|---|---|---|
+| bioredirect | 3.3 of 8 | 82% | 20% | 13% | 29% | 0.5 | 0.38 | 5,177 (44%) |
+| dimbre | 7.6 of 13 | 29% | 8% | 9% | 45% | 6.6 | 0.21 | 1,608 (46%) |
+| pathwaycuration | 7.8 of 22 | 89% | 2% | 22% | 47% | 2.3 | 0.30 | 811 (27%) |
+| processbank | 6.9 of 11 | 36% | 14% | 0% | 0.4% | 0.9 | 0.47 | 3,472 (100%) |
+| regulatome | 8.9 of 42 | 95% | 2% | 34% | 48% | 0.7 | 0.38 | 2,590 (21%) |
+
+- **Predicates in use**: exp(entropy) of the predicate mix. 8 listed with 3 covering 96% is about 3.
+- **Direction from text**: share of directed relations whose entity types don't fix the
+  direction (same type at both ends, or the predicate links the types both ways).
+- **Across sentences**: the closest mentions of the two ends are in different sentences (a lower bound).
+- **Isolated entities**: in no relation. High means the gold annotates every mention, so
+  extracting only connected entities costs recall.
+- **Near-duplicates**: entity pairs in one document whose names nest or share 80%+ tokens (HOMA / HOMA IR).
+- **Baseline F1**: link every two entities in a sentence, scored unlabelled and undirected. A floor to beat.
+- **Relations kept**: after our policy of dropping documents with an undirected relation or none.
+
+Gold has no offsets, so mentions are found again as whole-word, case-insensitive matches of
+names and aliases. Sentences split on `.!?` before a capital, digit or bracket, and on
+newlines; chunks are the pipeline's paragraph chunker at 4,000 characters.
 
 ## Ranking
 
-| Rank | Set | Why |
-|---|---|---|
-| 1 | **bioredirect** | Direction from text in 82% of relations, 20% across sentences, double-annotated by NLM curators, 1,000 documents, a small schema (6 types, 8 predicates) and a published test split (`bc8_test`). Score its 13% undirected relations in either direction. |
-| 2 | processbank | Direction from text 36% (event -> event), the most complete gold (almost no isolated entities), closest to the textbook domain. But only 200 short paragraphs, and its entities are events and participants rather than named concepts. |
-| 3 | chemdisgene | 23% across sentences, 16 fine-grained predicates, curated by biologists. But the entity types fix every direction (chemical -> gene -> disease). |
-| 4 | gutbrainie | Expert-annotated, but small, 13 entity types (some odd, like statistical technique), the most near-duplicate entities, and direction mostly fixed by types (16%). |
-| 5 | cdr | Most relations across sentences (27%), but one predicate, direction fixed by types and 57% isolated entities: it tests entity finding more than relations. |
+| Rank | Set | Tests | But |
+|---|---|---|---|
+| 1 | **bioredirect** | Direction from text (82%) *and* relations across sentences (20%); densest, cleanest gold; most relations kept | Only about 3 predicates in use |
+| 2 | **regulatome** | Most predicates in use (9), direction from text 95% | 98% within one sentence; policy keeps 21% of relations |
+| 3 | dimbre | Only long documents (28 span several chunks), 18 relations per document | Types fix 71% of directions; most near-duplicates; no relation crosses chunks |
+| 4 | pathwaycuration | 8 predicates in use, direction from text 89% | 98% within one sentence; policy keeps 130 of 350 documents |
+| 5 | processbank | Most complete gold; closest to the textbook domain | 200 short paragraphs; entities are events, not named concepts; baseline already 0.47 |
 
-Use **bioredirect** as the main benchmark; add chemdisgene for cross-sentence relations
-with fine-grained predicates, and processbank for the textbook domain.
+Use **bioredirect** as the main benchmark, **regulatome** for predicates and direction, and
+**dimbre** for long documents; add pathwaycuration and processbank as extra checks.

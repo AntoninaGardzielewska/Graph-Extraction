@@ -1,7 +1,10 @@
 """Shared helpers for the convert_*.py scripts: merge mentions into entities, write a gold set."""
 
+import io
 import json
 import re
+import urllib.request
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -62,10 +65,10 @@ def entities(mentions: dict, groups: Groups, pick_name=None) -> tuple[list[Entit
         forms = list(dict.fromkeys(mentions[i][1] for i in ids))
         order = [f for f in [pick_name(forms) if pick_name else None] if f]
         order += sorted(forms, key=len, reverse=True)
-        name = next((f for f in order if normalize(f, strip_determiners=False) not in used), None)
+        name = next((f for f in order if normalize(f) not in used), None)
         if name is None:  # every form already names another entity
             continue
-        used.add(normalize(name, strip_determiners=False))
+        used.add(normalize(name))
         typ = Counter(mentions[i][0] for i in ids).most_common(1)[0][0]
         out.append(Entity(name=name, type=typ, aliases=[f for f in forms if f != name]))
         names.update({i: name for i in ids})
@@ -157,8 +160,127 @@ def concept_graph(mentions, rels, dropped: Counter) -> Extraction:
         for n, m in enumerate(f["single"] or f["composite"]):
             ms[(i, n)] = m
             groups.union((i, n), (i, 0))
-            groups.union((i, n), ("form", normalize(m[1], strip_determiners=False) or m[1]))  # same text, one entity
+            groups.union((i, n), ("form", normalize(m[1]) or m[1]))  # same text, one entity
     ents, names = entities(ms, groups)
     concept = {i: names.get((i, 0)) for i in forms}
     rel_list = relations(((concept.get(a), snake(p), concept.get(b)) for p, a, b in rels), dropped)
     return Extraction(entities=ents, relations=rel_list)
+
+
+def brat(*anns: str) -> dict:
+    """Parse brat standoff (.ann, or .a1 + .a2).
+
+    Returns {"T": id -> (type, start, end, surface), "R": [(type, arg1, arg2)],
+    "E": id -> (type, [(role, arg)]), "M": [(type, target)], "equiv": [[ids]]};
+    role numbers are dropped (Theme2 -> Theme).
+    """
+    out = {"T": {}, "R": [], "E": {}, "M": [], "equiv": []}
+    for line in "\n".join(anns).splitlines():
+        f = line.split("\t")
+        if line.startswith("T"):
+            typ, *spans = f[1].split(" ")
+            nums = [int(x) for x in re.findall(r"\d+", " ".join(spans))]
+            out["T"][f[0]] = (typ, nums[0], nums[-1], f[2])
+        elif line.startswith("R"):
+            typ, *args = f[1].split()
+            arg = dict(a.split(":", 1) for a in args)
+            out["R"].append((typ, arg["Arg1"], arg["Arg2"]))
+        elif line.startswith("E"):
+            typ, *args = f[1].split()
+            roles = [(re.sub(r"\d+$", "", r), a) for r, a in (x.split(":", 1) for x in args)]
+            out["E"][f[0]] = (typ.split(":")[0], roles)
+        elif line.startswith("M"):
+            out["M"].append(tuple(f[1].split()[:2]))
+        elif line.startswith("*"):
+            out["equiv"].append(f[1].split()[1:])
+    return out
+
+
+def brat_entities(ann: dict, types=None) -> tuple[list[Entity], dict]:
+    """Entities from brat mentions (of ``types``, default all) joined by Equiv or the same form."""
+    mentions, groups = {}, Groups()
+    for i, (typ, _, _, surface) in sorted(ann["T"].items(), key=lambda t: t[1][1]):
+        if types is None or typ in types:
+            mentions[i] = (snake(typ), surface)
+            groups.union(i, ("form", normalize(surface) or surface))
+    for ids in ann["equiv"]:
+        for i in ids[1:]:
+            if i in mentions and ids[0] in mentions:
+                groups.union(i, ids[0])
+    return entities(mentions, groups)
+
+
+ARG_ROLES = {"ToLoc": "TO", "FromLoc": "FROM", "AtLoc": "AT", "Product": "PRODUCT"}
+
+
+def event_relations(events: dict, skip=frozenset()) -> list[tuple[str, str, str, bool]]:
+    """Binary (subject, predicate, object, directed) mention relations from brat events.
+
+    Cause or Instrument -> each Theme, named by the event type (POSITIVE_REGULATION);
+    Theme -> ToLoc/FromLoc/AtLoc/Product, named type + _TO/_FROM/_AT/_PRODUCT. Without a
+    Cause or Instrument, Themes and Participants are linked pairwise, undirected (Binding).
+    An event used as an argument stands for its own Themes; one-participant events and
+    events in ``skip`` (e.g. negated) give nothing.
+    """
+    def ends(arg, seen=()):
+        if arg not in events:
+            return [arg]
+        if arg in seen:
+            return []
+        return [x for r, a in events[arg][1] if r == "Theme" for x in ends(a, seen + (arg,))]
+
+    out = []
+    for eid, (typ, roles) in events.items():
+        if eid in skip:
+            continue
+        by: dict[str, list] = {}
+        for r, a in roles:
+            by.setdefault(r, []).extend(ends(a))
+        p, themes = snake(typ), list(dict.fromkeys(by.get("Theme", [])))
+        agents = by.get("Cause", []) + by.get("Instrument", [])
+        out += [(s, p, o, True) for s in agents for o in themes]
+        out += [(s, f"{p}_{suffix}", o, True) for role, suffix in ARG_ROLES.items() for s in themes for o in by.get(role, [])]
+        if not agents:
+            group = list(dict.fromkeys(themes + by.get("Participant", [])))
+            out += [(a, p, b, False) for i, a in enumerate(group) for b in group[i + 1:]]
+    return out
+
+
+def bionlp_st(url: str, splits: dict, dropped: Counter) -> list[tuple]:
+    """Docs (id, text, gold, manifest fields) of a BioNLP-ST event corpus zip (.txt/.a1/.a2).
+
+    ``splits``: folder name -> split; folders without .a2 files (test) are skipped. Negated events are left out.
+    """
+    with urllib.request.urlopen(url) as r:
+        z = zipfile.ZipFile(io.BytesIO(r.read()))
+    docs = []
+    for name in sorted(z.namelist()):
+        folder, stem = name.split("/")[-2], name[:-3]
+        if not name.endswith(".a2") or folder not in splits:
+            continue
+        read = lambda ext: z.read(stem + ext).decode("utf-8")
+        a1, a2 = brat(read(".a1")), brat(read(".a2"))
+        ents, names = brat_entities(a1)
+        negated = {t for typ, t in a2["M"] if typ == "Negation"}
+        gold, undirected = graph(ents, names, event_relations(a2["E"], negated), dropped)
+        pmid = stem.split("/")[-1].removeprefix("PMID-")
+        docs.append((pmid, read(".txt"), gold, {"split": splits[folder], "pmid": pmid,
+                     "url": f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/", "undirected": undirected}))
+    return docs
+
+
+def graph(ents: list[Entity], names: dict, triples, dropped: Counter) -> tuple[Extraction, list[list[str]]]:
+    """Gold graph from mention-level (subject, predicate, object, directed) triples.
+
+    Also returns the undirected relations as [subject, predicate, object] for the manifest:
+    each undirected pair is kept once, and a directed relation wins over an undirected one.
+    """
+    named = [(names.get(s), p, names.get(o), d) for s, p, o, d in triples]
+    directed = {t[:3] for t in named if t[3]}
+    undirected: dict = {}
+    for s, p, o, d in named:
+        if not d and not {(s, p, o), (o, p, s)} & (directed | undirected.keys()):
+            undirected[s, p, o] = None
+    rels = relations([t[:3] for t in named if t[3]] + list(undirected), dropped)
+    kept = {(r.subject, r.predicate, r.object) for r in rels}
+    return Extraction(entities=ents, relations=rels), [list(t) for t in undirected if t in kept]

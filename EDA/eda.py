@@ -21,16 +21,10 @@ import networkx as nx
 import pandas as pd
 
 from graph_extraction.core.types import Extraction
-from graph_extraction.evaluation.scoring import normalize, token_overlap
+from graph_extraction.evaluation.scoring import contains_words, normalize, token_overlap
 from graph_extraction.stages.chunker.simple import ParagraphChunker
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-
-
-def contains_words(a: str, b: str) -> bool:
-    """One normalised name occurs in the other as a run of whole words."""
-    short, long = sorted((a.split(), b.split()), key=len)
-    return bool(short) and any(long[i : i + len(short)] == short for i in range(len(long) - len(short) + 1))
 
 # What the documentation of each set says (questions 2, 11, 17). Undirected predicates
 # are only the documented ones; question 11 also measures reverse pairs in the data.
@@ -39,20 +33,20 @@ INFO = {
                         annotation="BioRED plus subject/object by NLM curators (Lai et al. 2025); "
                                    "converted by scripts/convert_bioredirect.py",
                         undirected=set()),  # per relation: manifest "undirected"
-    "cdr": dict(text="PubMed titles + abstracts on drugs and adverse effects",
-                annotation="MeSH indexers and curators (BioCreative V CDR); converted by scripts/convert_cdr.py",
-                undirected=set()),
-    "chemdisgene": dict(text="PubMed titles + abstracts on chemicals, diseases and genes",
-                        annotation="CTD and new relations approved by biologists (curated ChemDisGene, Zhang et al. 2022); "
-                                   "converted by scripts/convert_chemdisgene.py",
-                        undirected=set()),
-    "gutbrainie": dict(text="PubMed titles + abstracts on the gut-brain axis",
-                       annotation="experts, platinum and gold tiers + dev (GutBrainIE, CLEF 2025); "
-                                  "converted by scripts/convert_gutbrainie.py",
-                       undirected=set()),
     "processbank": dict(text="Campbell Biology textbook paragraphs describing processes",
                         annotation="expert-annotated process structures (Berant et al. 2014); converted by scripts/convert_processbank.py",
                         undirected=set()),
+    "pathwaycuration": dict(text="PubMed titles + abstracts on molecular pathways",
+                            annotation="expert events (BioNLP-ST 2013 Pathway Curation, train + devel) turned into relations; "
+                                       "converted by scripts/convert_pathwaycuration.py",
+                            undirected=set()),  # per relation: manifest "undirected"
+    "dimbre": dict(text="PubMed titles + abstracts and full Results sections on diet and the gut microbiome",
+                   annotation="domain experts (DiMB-RE, Hong et al. 2025); converted by scripts/convert_dimbre.py",
+                   undirected=set()),  # per relation: manifest "undirected"
+    "regulatome": dict(text="PubMed abstracts and full-text paragraphs on protein regulation",
+                       annotation="expert-annotated typed, signed relations (RegulaTome, Nastou et al. 2024); "
+                                  "converted by scripts/convert_regulatome.py",
+                       undirected=set()),  # per relation: manifest "undirected" (COMPLEX_FORMATION)
 }
 
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(\[\"'])|\n+")
@@ -261,7 +255,7 @@ def near_duplicates(docs: list[Doc], threshold: float = 0.8) -> pd.DataFrame:
     """Entity pairs in one document whose names nest as whole words or overlap >= threshold (question 19)."""
     rows = []
     for d in docs:
-        names = [(e.name, normalize(e.name, strip_determiners=False), e.type) for e in d.gold.entities]
+        names = [(e.name, normalize(e.name), e.type) for e in d.gold.entities]
         for (a, na, ta), (b, nb, tb) in combinations(names, 2):
             if na and nb and (contains_words(na, nb) or token_overlap(na, nb) >= threshold):
                 rows.append({"doc": d.id, "a": a, "b": b, "same_type": ta == tb,
