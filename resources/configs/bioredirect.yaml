@@ -1,0 +1,12 @@
+extractor:
+  name: llm
+  llm:
+    name: anthropic
+    model: claude-haiku-5-5
+  entity_types: [CELL_LINE, CHEMICAL_ENTITY, DISEASE_OR_PHENOTYPIC_FEATURE, GENE_OR_GENE_PRODUCT, ORGANISM_TAXON, SEQUENCE_VARIANT]
+  relation_types: [ASSOCIATION, BIND, COMPARISON, CONVERSION, COTREATMENT, DRUG_INTERACTION, NEGATIVE_CORRELATION, POSITIVE_CORRELATION]
+
+sink: memory
+
+evaluation:
+  gold_dir: data/bioredirect

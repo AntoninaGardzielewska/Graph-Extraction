@@ -1,0 +1,12 @@
+extractor:
+  name: llm
+  llm:
+    name: anthropic
+    model: claude-haiku-5-5
+  entity_types: [ENTITY, EVENT]
+  relation_types: [AGENT, CAUSES, DESTINATION, ENABLES, LOCATION, OTHER, PART_OF, PREVENTS, RESULT, SOURCE, THEME]
+
+sink: memory
+
+evaluation:
+  gold_dir: data/processbank
