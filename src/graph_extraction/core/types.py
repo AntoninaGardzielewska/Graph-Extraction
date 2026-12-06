@@ -44,7 +44,8 @@ class Relation(BaseModel):
         default=None,
         description=(
             "State of the object this statement is about: INCREASED, DECREASED or ABNORMAL; "
-            'null if none. E.g. "X causes low platelet counts": object "platelet count", DECREASED.'
+            'null if none. E.g. "X causes low platelet counts": object "platelet count", DECREASED. '
+            'Not the result a verb already states: "X reduces Y" has none.'
         ),
     )
 

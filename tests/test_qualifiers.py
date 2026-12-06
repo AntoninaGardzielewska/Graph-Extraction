@@ -229,3 +229,42 @@ def test_symmetric_predicates_are_walked_both_ways():
 def test_differently_qualified_statements_are_separate_edges():
     g = source_graph(("A", QUALIFIED))
     assert sorted((e.subject_qualifier or "") for e in g.edges.values()) == ["", "INCREASED"]
+
+
+# -- a verb that already states the object's change -------------------------
+
+def test_object_qualifier_repeating_the_verb_is_not_counted_twice():
+    # Seen with Sonnet: "fish oil REDUCES blood viscosity" plus object DECREASED.
+    assert relation_sign("REDUCES", None, "DECREASED") == -1  # not (-) x (-) = +
+    assert relation_sign("INHIBITS", None, "DECREASED") == -1
+    assert relation_sign("INCREASES", None, "INCREASED") == 1
+    assert relation_sign("REDUCES", None, "INCREASED") is None  # contradiction: no guess
+    # Verbs that don't state an amount still take the direction from the qualifier.
+    assert relation_sign("CAUSES", None, "DECREASED") == -1
+    # Subject qualifiers are a condition, not a repeat: "low X reduces Y" is +.
+    assert relation_sign("REDUCES", "DECREASED", None) == 1
+
+
+def test_extractor_drops_redundant_object_qualifier():
+    raw = Extraction(
+        entities=[Entity(name="fish oil", type="CHEMICAL"), Entity(name="blood viscosity", type="PHENOTYPE"),
+                  Entity(name="platelet count", type="PHENOTYPE")],
+        relations=[
+            Relation(subject="fish oil", predicate="REDUCES", object="blood viscosity", object_qualifier="DECREASED"),
+            Relation(subject="fish oil", predicate="CAUSES", object="platelet count", object_qualifier="low"),
+        ],
+    )
+    out = extractor().clean(raw)
+    assert [r.key() for r in out.relations] == [
+        ("fish oil", "REDUCES", "blood viscosity", None, None),
+        ("fish oil", "CAUSES", "platelet count", None, "DECREASED"),  # kept: CAUSES says no amount
+    ]
+
+
+def test_screenshot_case_says_alleviate():
+    g = source_graph(
+        ("A", extraction(TYPES, rel("fish oil", "REDUCES", "blood viscosity", oq="DECREASED"))),
+        ("B", extraction(TYPES, rel("blood viscosity", "WORSENS", "Raynaud's disease", sq="INCREASED"))),
+    )
+    (p,) = find_paths(g)
+    assert p.effect_label == "may alleviate"

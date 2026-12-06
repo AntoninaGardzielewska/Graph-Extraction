@@ -1,7 +1,13 @@
 import logging
 from collections.abc import Sequence
 
-from ...core.qualifiers import active_voice, normalize_qualifier, split_name, split_predicate
+from ...core.qualifiers import (
+    active_voice,
+    normalize_qualifier,
+    redundant_object_qualifier,
+    split_name,
+    split_predicate,
+)
 from ...core.registry import Spec, build_spec, register
 from ...core.text import upper_snake
 from ...core.types import Entity, Extraction, Relation
@@ -24,6 +30,10 @@ Rules:
   Raynaud's disease" is entity "blood viscosity" and relation blood viscosity
   -WORSENS-> Raynaud's disease with subject_qualifier INCREASED. Keep names
   whole when the word is part of the concept ("low-density lipoprotein").
+  A qualifier is the state the statement depends on, never its result: "fish
+  oil reduces blood viscosity" has no qualifier (REDUCES already says it goes
+  down), but "fish oil causes low platelet counts" has object_qualifier
+  DECREASED.
 - Use the active voice: "nifedipine TREATS Raynaud's disease", never
   "Raynaud's disease TREATED_BY nifedipine".
 - Extract only what the text states. Do not add outside knowledge.
@@ -138,6 +148,8 @@ class LLMExtractor(Extractor):
                 pred, swap = active_voice(pred)
                 if swap:
                     subj, obj, sq, oq = obj, subj, oq, sq
+                if redundant_object_qualifier(pred, oq):
+                    oq = None  # "REDUCES" + DECREASED says the same thing twice
             if not pred or (self.relation_types and pred not in self.relation_types):
                 log.warning("Dropping relation with disallowed predicate: %s -%s-> %s", subj, pred, obj)
                 continue

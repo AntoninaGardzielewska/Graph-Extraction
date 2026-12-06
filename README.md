@@ -350,8 +350,12 @@ still matches the bare "triglycerides" node.
 The **sign** of a relation is whether more subject means more object: +1 for
 CAUSES, INCREASES, WORSENS..., −1 for REDUCES, INHIBITS, TREATS..., times −1
 for a DECREASED qualifier ("low X causes Y" is −1). ASSOCIATED_WITH has a sign
-only with a qualifier ("associated with increased Y" is +1). Discovery
-multiplies the signs along a path to get its effect.
+only with a qualifier ("associated with increased Y" is +1). A verb that
+already states which way the object changes (REDUCES, INCREASES, INHIBITS…)
+takes no object qualifier: one that repeats it ("reduces" + DECREASED) is
+dropped by the extractor and ignored in signs, one that contradicts it leaves
+the sign unknown. Discovery multiplies the signs along a path to get its
+effect.
 
 ## Semantic chunking
 

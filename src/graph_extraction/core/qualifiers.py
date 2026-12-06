@@ -145,11 +145,38 @@ def predicate_sign(predicate: str) -> int | None:
     return 1 if pos else -1
 
 
+# Verbs that already say which way the object changes: "X REDUCES Y" means Y
+# goes down. An object qualifier on them can only repeat that (REDUCES with
+# DECREASED) or contradict it. Verbs like CAUSES or LEADS_TO don't state an
+# amount, so there the object qualifier carries the direction.
+_CHANGES_OBJECT = (
+    "INCREAS", "DECREAS", "REDUC", "LOWER", "RAIS", "ELEVAT", "DIMINISH", "UPREGULAT",
+    "DOWNREGULAT", "ENHANC", "BOOST", "SUPPRESS", "INHIBIT", "DEPLET", "AMPLIF", "ATTENUAT",
+)
+
+
+def changes_object(predicate: str) -> bool:
+    return any(t.startswith(_CHANGES_OBJECT) for t in predicate.upper().split("_"))
+
+
+def redundant_object_qualifier(predicate: str, object_qualifier: str | None) -> bool:
+    """True when the object qualifier only repeats the verb: REDUCES + DECREASED."""
+    return (
+        object_qualifier is not None
+        and changes_object(predicate)
+        and predicate_sign(predicate) is not None
+        and QUALIFIERS.get(object_qualifier) == predicate_sign(predicate)
+    )
+
+
 def relation_sign(predicate: str, subject_qualifier: str | None, object_qualifier: str | None) -> int | None:
     """Sign of "more subject -> more object" for one statement.
 
     "High X worsens Y" is +1 (more X, more Y); "low X causes Y" is -1;
-    "A associated with increased B" is +1. ABNORMAL or unknown qualifiers,
+    "A associated with increased B" is +1; "X causes decreased Y" is -1.
+    For verbs that already state the object's change, an object qualifier
+    that repeats it is ignored ("X REDUCES decreased Y" is still -1, not +1)
+    and one that contradicts it gives None. ABNORMAL or unknown qualifiers,
     and unsigned predicates without qualifiers, give None.
     """
     sign = predicate_sign(predicate)
@@ -159,6 +186,11 @@ def relation_sign(predicate: str, subject_qualifier: str | None, object_qualifie
             sign = 1
         else:
             return None
+    if object_qualifier is not None and changes_object(predicate) and predicate_sign(predicate) is not None:
+        if redundant_object_qualifier(predicate, object_qualifier):
+            object_qualifier = None  # the verb already said it
+        else:
+            return None  # REDUCES with INCREASED, or ABNORMAL: no clear direction
     for q in (subject_qualifier, object_qualifier):
         if q is None:
             continue
