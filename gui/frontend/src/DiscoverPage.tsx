@@ -1,0 +1,253 @@
+import { useMemo, useRef, useState } from 'react'
+import { discover, type Config, type DiscoverResponse, type DiscoveredPath } from './api'
+import GraphView from './GraphView'
+import ModeTabs, { type Mode } from './ModeTabs'
+import { assignCurvature, fromJSON, sourceColor, typeColor, type Graph, type Link } from './graph'
+
+type Source = { name: string; text: string }
+
+// Swanson's classic example: neither text links fish oil to Raynaud's disease.
+const SAMPLES: Source[] = [
+  {
+    name: 'Article A',
+    text:
+      'Dietary fish oil reduces blood viscosity. ' +
+      'Fish oil also inhibits platelet aggregation and lowers triglycerides.',
+  },
+  {
+    name: 'Article B',
+    text:
+      "High blood viscosity worsens Raynaud's disease. " +
+      "Platelet aggregation is increased in patients with Raynaud's disease.",
+  },
+]
+
+const EMPTY: Graph = { nodes: [], links: [] }
+const hopKey = (h: DiscoveredPath['hops'][number]) => `${h.subject}|${h.predicate}|${h.object}`
+
+type Props = { config: Config | null; backendError: string | null; onMode: (m: Mode) => void }
+
+export default function DiscoverPage({ config, backendError, onMode }: Props) {
+  const [sources, setSources] = useState<Source[]>(SAMPLES)
+  const [model, setModel] = useState(config?.default_model ?? '')
+  const [effort, setEffort] = useState('')
+  const [maxHops, setMaxHops] = useState(2)
+  const [undirected, setUndirected] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<DiscoverResponse | null>(null)
+  const [graph, setGraph] = useState<Graph>(EMPTY)
+  const [picked, setPicked] = useState<number | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [fitSignal, setFitSignal] = useState(0)
+  const abortRef = useRef<AbortController | null>(null)
+
+  const selectedModel = config?.models.find((o) => o.id === (model || config.default_model))
+  const named = sources.map((s) => ({ name: s.name.trim(), text: s.text }))
+  const names = named.map((s) => s.name)
+  const problem =
+    named.filter((s) => s.text.trim()).length < 2
+      ? 'Add at least two sources with text.'
+      : names.some((n) => !n)
+        ? 'Every source needs a name.'
+        : new Set(names).size !== names.length
+          ? 'Source names must be unique.'
+          : null
+
+  async function run() {
+    if (problem || !selectedModel || loading) return
+    abortRef.current = new AbortController()
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await discover(
+        named.filter((s) => s.text.trim()),
+        selectedModel.id,
+        effort || null,
+        { maxHops, undirected },
+        abortRef.current.signal,
+      )
+      setResult(res)
+      setGraph(assignCurvature(fromJSON(res.graph)))
+      setPicked(res.paths.length ? 0 : null)
+      setSelected(null)
+      setTimeout(() => setFitSignal((n) => n + 1), 1200)
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setError((e as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const path = picked !== null ? result?.paths[picked] : undefined
+  const highlight = useMemo(
+    () => (path ? { nodes: new Set(path.nodes.map((n) => n.name)), links: new Set(path.hops.map(hopKey)) } : null),
+    [path],
+  )
+  const order = result?.sources ?? []
+  // Edges from one source take its colour; edges several sources share are dark.
+  const linkColor = (l: Link) =>
+    l.sources && l.sources.length === 1 ? sourceColor(order, l.sources[0]) : '#334155'
+
+  const update = (i: number, patch: Partial<Source>) =>
+    setSources((all) => all.map((s, j) => (j === i ? { ...s, ...patch } : s)))
+
+  return (
+    <div className="app">
+      <aside className="panel">
+        <header>
+          <h1>Graph Extraction</h1>
+          <ModeTabs mode="discover" onMode={onMode} />
+        </header>
+        <p className="muted intro">
+          Extract a graph from each source, merge them, and list the paths that <b>no single source</b> states,
+          for example a → b from one source and b → c from another.
+        </p>
+
+        {backendError && <div className="error">Backend unreachable: {backendError}</div>}
+
+        {sources.map((s, i) => (
+          <div key={i} className="source">
+            <div className="row">
+              <i className="dot" style={{ background: sourceColor(names, s.name.trim()) }} />
+              <input
+                className="search grow"
+                value={s.name}
+                onChange={(e) => update(i, { name: e.target.value })}
+                placeholder="Source name"
+                aria-label={`Name of source ${i + 1}`}
+              />
+              {sources.length > 2 && (
+                <button className="danger" onClick={() => setSources((all) => all.filter((_, j) => j !== i))} aria-label={`Remove source ${i + 1}`}>
+                  ✕
+                </button>
+              )}
+            </div>
+            <textarea
+              value={s.text}
+              onChange={(e) => update(i, { text: e.target.value })}
+              placeholder="Paste the text of this article or document…"
+              rows={5}
+              aria-label={`Text of source ${i + 1}`}
+            />
+          </div>
+        ))}
+        {sources.length < 10 && (
+          <button onClick={() => setSources((all) => [...all, { name: `Source ${all.length + 1}`, text: '' }])}>+ Add source</button>
+        )}
+
+        <div className="row">
+          <label className="field grow">
+            <span>Model</span>
+            <select value={selectedModel?.id ?? ''} onChange={(e) => { setModel(e.target.value); setEffort('') }} disabled={!config}>
+              {config?.models.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
+          </label>
+          {selectedModel && selectedModel.efforts.length > 0 && (
+            <label className="field">
+              <span>Effort</span>
+              <select value={effort} onChange={(e) => setEffort(e.target.value)}>
+                <option value="">default</option>
+                {selectedModel.efforts.map((o) => <option key={o}>{o}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="field">
+            <span>Max hops</span>
+            <select value={maxHops} onChange={(e) => setMaxHops(+e.target.value)}>
+              {[2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={undirected} onChange={(e) => setUndirected(e.target.checked)} />
+          Also follow relations backwards (a → b ← c)
+        </label>
+
+        <div className="row">
+          <button className="primary grow" onClick={run} disabled={loading || !!problem || !selectedModel}>
+            {loading ? <span className="spinner" /> : '▶'} {loading ? 'Extracting sources…' : 'Find paths'}
+          </button>
+          {loading && <button onClick={() => abortRef.current?.abort()}>Cancel</button>}
+        </div>
+        {problem && <span className="hint">{problem}</span>}
+        {error && <div className="error">{error}</div>}
+
+        {result && (
+          <>
+            <hr />
+            <div className="stats">
+              <b>{graph.nodes.length}</b> entities · <b>{graph.links.length}</b> relations ·{' '}
+              <b>{result.paths.length}</b> cross-source {result.paths.length === 1 ? 'path' : 'paths'}
+            </div>
+            <div className="legend">
+              {order.map((name) => (
+                <span key={name} className="chip">
+                  <i style={{ background: sourceColor(order, name) }} />
+                  {name}
+                </span>
+              ))}
+              <span className="chip"><i style={{ background: '#334155' }} />several</span>
+            </div>
+
+            {result.paths.length === 0 && (
+              <div className="details muted">
+                No path joins these sources. They may not share an entity, or name it differently; an embedding
+                linker in the pipeline config merges synonyms.
+              </div>
+            )}
+
+            <div className="paths">
+              {result.paths.map((p, i) => (
+                <div key={i} className={`path ${picked === i ? 'picked' : ''}`}>
+                  <button className="chain" onClick={() => setPicked(picked === i ? null : i)} aria-expanded={picked === i}>
+                    {p.nodes.map((n, j) => (
+                      <span key={j}>
+                        {j > 0 && (
+                          <code className="hop">{p.hops[j - 1].reversed ? `←${p.hops[j - 1].predicate}─` : `─${p.hops[j - 1].predicate}→`}</code>
+                        )}
+                        <span className="node"><i style={{ background: typeColor(n.type) }} />{n.name}</span>
+                      </span>
+                    ))}
+                  </button>
+                  {picked === i && (
+                    <div className="evidence">
+                      {p.hops.map((h, j) => (
+                        <div key={j}>
+                          <div className="hop-title">
+                            {h.subject} <code>{h.predicate}</code> {h.object}
+                          </div>
+                          {h.evidence.map((ev, k) => (
+                            <blockquote key={k} style={{ borderColor: sourceColor(order, ev.source) }}>
+                              <span className="muted">{ev.source}:</span> {ev.sentence}
+                            </blockquote>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </aside>
+
+      <main className="canvas">
+        <GraphView
+          graph={graph}
+          selected={selected}
+          onSelect={setSelected}
+          search=""
+          showLinkLabels
+          linkDistance={110}
+          repulsion={300}
+          fitSignal={fitSignal}
+          highlight={highlight}
+          linkColorOf={linkColor}
+          emptyMessage={<p>Add two or more sources and press <b>▶ Find paths</b>.</p>}
+        />
+      </main>
+    </div>
+  )
+}

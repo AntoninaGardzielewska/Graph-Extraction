@@ -114,3 +114,62 @@ class ModelCatalogTests(unittest.TestCase):
             request,
             main.MODELS_BY_ID["ollama/qwen2.5:7b-instruct"],
         )
+
+
+class DiscoverTests(unittest.TestCase):
+    MODEL = "ollama/qwen2.5:7b-instruct"
+
+    def request(self, **kw):
+        sources = kw.pop("sources", [{"name": "A", "text": "a"}, {"name": "B", "text": "b"}])
+        return main.DiscoverRequest(sources=sources, model=self.MODEL, **kw)
+
+    def test_request_needs_two_unique_sources(self):
+        with self.assertRaises(ValueError):
+            self.request(sources=[{"name": "A", "text": "a"}])
+        with self.assertRaises(ValueError):
+            self.request(sources=[{"name": "A", "text": "a"}, {"name": " A ", "text": "b"}])
+        with self.assertRaises(ValueError):
+            self.request(max_hops=5)
+
+    def test_discover_builds_pipeline_and_converts_graph(self):
+        from graph_extraction.core.types import Entity, Relation
+        from graph_extraction.discovery import DiscoveryConfig, DiscoveryReport, SourceGraph, find_paths
+
+        graph = SourceGraph()
+        graph.add("A", "Fish oil reduces viscosity.", main.Extraction(
+            entities=[Entity(name="fish oil", type="CHEMICAL"), Entity(name="viscosity", type="PHENOTYPE")],
+            relations=[Relation(subject="fish oil", predicate="REDUCES", object="viscosity")]))
+        graph.add("B", "Viscosity worsens Raynaud's.", main.Extraction(
+            entities=[Entity(name="Viscosity", type="PHENOTYPE"), Entity(name="Raynaud's", type="DISEASE")],
+            relations=[Relation(subject="Viscosity", predicate="WORSENS", object="Raynaud's")]))
+        report = DiscoveryReport(settings=DiscoveryConfig(), graph=graph, paths=find_paths(graph))
+        tracker = Mock()
+        tracker.run.return_value = nullcontext(tracker)
+
+        with patch.object(main, "ExperimentTracker", return_value=tracker):
+            with patch.object(main, "discover", return_value=report) as discover:
+                response = main._discover(self.request(max_hops=3, undirected=True), main.MODELS_BY_ID[self.MODEL])
+
+        config, sources = discover.call_args.args
+        self.assertEqual(config["extractor"]["llm"]["name"], "ollama")
+        self.assertEqual(config["extractor"]["llm"]["model"], "qwen2.5:7b-instruct")
+        self.assertEqual(sources, {"A": "a", "B": "b"})
+        self.assertEqual(discover.call_args.kwargs["max_hops"], 3)
+        self.assertTrue(discover.call_args.kwargs["undirected"])
+        self.assertEqual(response.sources, ["A", "B"])
+        self.assertEqual(
+            response.graph["links"],
+            [
+                {"source": "fish oil", "target": "viscosity", "predicate": "REDUCES", "sources": ["A"]},
+                {"source": "viscosity", "target": "Raynaud's", "predicate": "WORSENS", "sources": ["B"]},
+            ],
+        )
+        self.assertEqual(len(response.paths), 1)
+        tracker.run.assert_called_once_with("gui-discovery")
+        self.assertNotIn("Fish oil", repr(tracker.mock_calls))  # no text logged
+
+    def test_discover_endpoint_rejects_unknown_model(self):
+        request = main.DiscoverRequest(sources=[{"name": "A", "text": "a"}, {"name": "B", "text": "b"}], model="nope")
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(main.discover_paths(request))
+        self.assertEqual(error.exception.status_code, 400)

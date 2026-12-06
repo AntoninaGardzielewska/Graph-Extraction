@@ -29,6 +29,7 @@ from .core.registry import (
 )
 from .core.types import Entity, Extraction, Relation
 from .embedders.base import Embedder
+from .discovery import DiscoveryReport, discover
 from .evaluation import EvaluationReport, MatchOptions, evaluate, score
 from .ontologies.base import Concept, Ontology
 from .stages.linker.base import Linker
@@ -36,6 +37,7 @@ from .stages.linker.base import Linker
 __all__ = [
     "Concept",
     "ConfigError",
+    "DiscoveryReport",
     "Embedder",
     "Entity",
     "EvaluationReport",
@@ -49,6 +51,7 @@ __all__ = [
     "available",
     "build",
     "build_spec",
+    "discover",
     "evaluate",
     "load_config",
     "main",

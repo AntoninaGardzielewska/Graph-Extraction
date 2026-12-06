@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { extract, getConfig, type Config, type Extraction } from './api'
+import DiscoverPage from './DiscoverPage'
 import GraphView from './GraphView'
+import ModeTabs, { type Mode } from './ModeTabs'
 import { assignCurvature, endId, fromJSON, mergeGraph, typeColor, type Graph } from './graph'
 
 const SAMPLE =
@@ -12,6 +14,7 @@ const SAMPLE =
 const EMPTY: Graph = { nodes: [], links: [] }
 
 export default function App() {
+  const [mode, setMode] = useState<Mode>('extract')
   const [config, setConfig] = useState<Config | null>(null)
   const [backendError, setBackendError] = useState<string | null>(null)
   const [text, setText] = useState(SAMPLE)
@@ -89,12 +92,14 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
+  if (mode === 'discover') return <DiscoverPage config={config} backendError={backendError} onMode={setMode} />
+
   return (
     <div className="app">
       <aside className="panel">
         <header>
           <h1>Graph Extraction</h1>
-          <span className="muted">GUI addon</span>
+          <ModeTabs mode="extract" onMode={setMode} />
         </header>
 
         {backendError && <div className="error">Backend unreachable: {backendError}</div>}

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
-import { endId, typeColor, type Graph, type Link, type Node } from './graph'
+import { endId, linkKey, typeColor, type Graph, type Link, type Node } from './graph'
 
 type Props = {
   graph: Graph
@@ -11,12 +11,18 @@ type Props = {
   linkDistance: number
   repulsion: number
   fitSignal: number
+  /** Show only these nodes and links at full strength (e.g. a selected path). */
+  highlight?: { nodes: Set<string>; links: Set<string> } | null
+  /** Colour of an active link (default: slate). */
+  linkColorOf?: (l: Link) => string
+  emptyMessage?: ReactNode
 }
 
 const BG = '#f8fafc'
 
 export default function GraphView({
   graph, selected, onSelect, search, showLinkLabels, linkDistance, repulsion, fitSignal,
+  highlight, linkColorOf, emptyMessage,
 }: Props) {
   const fgRef = useRef<ForceGraphMethods<Node, Link> | undefined>(undefined)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -68,19 +74,21 @@ export default function GraphView({
 
   const isActive = useCallback(
     (id: string) => {
+      if (highlight) return highlight.nodes.has(id)
       if (q && !id.toLowerCase().includes(q)) return false
       if (!focus) return true
       return id === focus || !!neighbours.get(focus)?.has(id)
     },
-    [focus, neighbours, q],
+    [focus, neighbours, q, highlight],
   )
   const linkActive = useCallback(
     (l: Link) => {
+      if (highlight) return highlight.links.has(linkKey(l))
       const s = endId(l.source), t = endId(l.target)
       if (q && !(s.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return false
       return !focus || s === focus || t === focus
     },
-    [focus, q],
+    [focus, q, highlight],
   )
 
   const radius = useCallback((n: Node) => 5 + Math.sqrt(degree.get(n.id) ?? 0) * 2.5, [degree])
@@ -150,7 +158,7 @@ export default function GraphView({
     <div ref={boxRef} className="graph-box">
       {graph.nodes.length === 0 ? (
         <div className="empty">
-          <p>Write some text and press <b>▶ Extract</b>.</p>
+          {emptyMessage ?? <p>Write some text and press <b>▶ Extract</b>.</p>}
           <p className="muted">Drag nodes to pin them · right-click to unpin · scroll to zoom</p>
         </div>
       ) : (
@@ -164,8 +172,10 @@ export default function GraphView({
           nodeLabel={(n) => `${n.id} (${n.type})`}
           nodeCanvasObject={drawNode}
           nodePointerAreaPaint={paintPointer}
-          linkColor={(l) => (linkActive(l) ? 'rgba(100,116,139,0.6)' : 'rgba(100,116,139,0.08)')}
-          linkWidth={(l) => (focus && linkActive(l) ? 2 : 1)}
+          linkColor={(l) =>
+            linkActive(l) ? (linkColorOf ? linkColorOf(l) : 'rgba(100,116,139,0.6)') : 'rgba(100,116,139,0.08)'
+          }
+          linkWidth={(l) => (highlight && linkActive(l) ? 3 : focus && linkActive(l) ? 2 : 1)}
           linkCurvature={(l) => (l.curvature as number | undefined) ?? 0}
           linkDirectionalArrowLength={5}
           linkDirectionalArrowRelPos={0.92}

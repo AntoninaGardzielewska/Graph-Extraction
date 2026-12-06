@@ -14,6 +14,7 @@ import graph_extraction.llm_clients.ollama  # noqa: F401
 import graph_extraction.stages.extractor.llm  # noqa: F401
 from graph_extraction.core.registry import REGISTER, build
 from graph_extraction.core.types import Extraction
+from graph_extraction.discovery import DiscoveredPath, discover
 from graph_extraction.tracking import ExperimentTracker
 
 from . import json_sink  # noqa: F401  (registers the "json" sink)
@@ -109,13 +110,7 @@ def _run(req: ExtractRequest, model_option: ModelOption) -> ExtractResponse:
                 "input_characters": len(req.text),
             }
         )
-        llm_options = {**model_option.provider_options, "model": model_option.model}
-        ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
-        if model_option.provider == "ollama" and ollama_base_url:
-            llm_options["base_url"] = ollama_base_url
-        if req.effort is not None:
-            llm_options["effort"] = req.effort
-        llm = build("llm", model_option.provider, **llm_options)
+        llm = build("llm", model_option.provider, **_llm_options(model_option, req.effort))
         extractor = build("extractor", "llm", llm=llm)
         sink = build("sink", "json")
         extraction = extractor(req.text)
@@ -130,17 +125,123 @@ def _run(req: ExtractRequest, model_option: ModelOption) -> ExtractResponse:
         return response
 
 
-@app.post("/api/extract", response_model=ExtractResponse)
-async def extract(req: ExtractRequest):
-    model_id = req.model or MODEL_CATALOG.default_model
+def _model_option(model: str | None, effort: str | None) -> ModelOption:
+    model_id = model or MODEL_CATALOG.default_model
     model_option = MODELS_BY_ID.get(model_id)
     if model_option is None:
         raise HTTPException(400, f"Unknown model {model_id!r}")
-    if req.effort is not None and req.effort not in model_option.efforts:
+    if effort is not None and effort not in model_option.efforts:
         raise HTTPException(
-            400, f"Effort {req.effort!r} is not available for model {model_id!r}"
+            400, f"Effort {effort!r} is not available for model {model_id!r}"
         )
+    return model_option
+
+
+def _llm_options(model_option: ModelOption, effort: str | None) -> dict:
+    llm_options = {**model_option.provider_options, "model": model_option.model}
+    ollama_base_url = os.environ.get("OLLAMA_BASE_URL")
+    if model_option.provider == "ollama" and ollama_base_url:
+        llm_options["base_url"] = ollama_base_url
+    if effort is not None:
+        llm_options["effort"] = effort
+    return llm_options
+
+
+@app.post("/api/extract", response_model=ExtractResponse)
+async def extract(req: ExtractRequest):
+    model_option = _model_option(req.model, req.effort)
     try:
         return await run_in_threadpool(_run, req, model_option)
+    except Exception as e:  # surface API/auth/validation errors to the UI
+        raise HTTPException(502, f"{type(e).__name__}: {e}") from e
+
+
+class Source(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=200_000)
+
+
+class DiscoverRequest(BaseModel):
+    sources: list[Source] = Field(min_length=2, max_length=10)
+    model: str | None = None
+    effort: Effort | None = None
+    max_hops: int = Field(2, ge=2, le=4)
+    undirected: bool = False
+
+    @model_validator(mode="after")
+    def unique_names(self):
+        names = [s.name.strip() for s in self.sources]
+        if len(set(names)) != len(names):
+            raise ValueError("Source names must be unique")
+        return self
+
+
+class DiscoverResponse(BaseModel):
+    graph: dict  # {"nodes": [{id, type, sources}], "links": [{source, target, predicate, sources}]}
+    sources: list[str]
+    paths: list[DiscoveredPath]
+
+
+def _discover(req: DiscoverRequest, model_option: ModelOption) -> DiscoverResponse:
+    tracker = ExperimentTracker()
+    started = time.perf_counter()
+    with tracker.run("gui-discovery"):
+        tracker.log_tags({"source": "gui"})
+        tracker.log_params(
+            {
+                "model_id": model_option.id,
+                "provider": model_option.provider,
+                "model": model_option.model,
+                "effort": req.effort,
+                "source_count": len(req.sources),
+                "input_characters": sum(len(s.text) for s in req.sources),
+                "max_hops": req.max_hops,
+                "undirected": req.undirected,
+            }
+        )
+        config = {
+            "chunker": {"name": "paragraphs"},
+            "extractor": {
+                "name": "llm",
+                "llm": {"name": model_option.provider, **_llm_options(model_option, req.effort)},
+            },
+            "sink": "memory",
+        }
+        report = discover(
+            config,
+            {s.name.strip(): s.text for s in req.sources},
+            max_hops=req.max_hops,
+            undirected=req.undirected,
+            limit=500,
+        )
+        g = report.graph
+        graph = {
+            "nodes": [{"id": n.name, "type": n.type, "sources": n.sources} for n in g.nodes.values()],
+            "links": [
+                {
+                    "source": g.nodes[e.subject].name,
+                    "target": g.nodes[e.object].name,
+                    "predicate": e.predicate,
+                    "sources": e.sources,
+                }
+                for e in g.edges.values()
+            ],
+        }
+        tracker.log_metrics(
+            {
+                "duration_seconds": time.perf_counter() - started,
+                "entity_count": len(g.nodes),
+                "relation_count": len(g.edges),
+                "path_count": len(report.paths),
+            }
+        )
+        return DiscoverResponse(graph=graph, sources=g.sources, paths=report.paths)
+
+
+@app.post("/api/discover", response_model=DiscoverResponse)
+async def discover_paths(req: DiscoverRequest):
+    model_option = _model_option(req.model, req.effort)
+    try:
+        return await run_in_threadpool(_discover, req, model_option)
     except Exception as e:  # surface API/auth/validation errors to the UI
         raise HTTPException(502, f"{type(e).__name__}: {e}") from e

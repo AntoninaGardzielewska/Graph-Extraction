@@ -1,8 +1,8 @@
 import type { LinkObject, NodeObject } from 'react-force-graph-2d'
 import type { GraphJSON } from './api'
 
-export type Node = NodeObject<{ id: string; type: string }>
-export type Link = LinkObject<Node, { predicate: string }>
+export type Node = NodeObject<{ id: string; type: string; sources?: string[] }>
+export type Link = LinkObject<Node, { predicate: string; sources?: string[] }>
 export type Graph = { nodes: Node[]; links: Link[] }
 
 /** force-graph replaces link endpoints with node objects once it runs. */
@@ -48,6 +48,11 @@ export function typeColor(type: string): string {
   }
   return c
 }
+
+/** Colour per source document, distinct from the entity-type palette. */
+const SOURCE_PALETTE = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#4d7c0f', '#ea580c', '#c026d3']
+export const sourceColor = (sources: string[], name: string): string =>
+  SOURCE_PALETTE[Math.max(0, sources.indexOf(name)) % SOURCE_PALETTE.length]
 
 /** Curve parallel links between the same pair so their labels don't overlap. */
 export function assignCurvature(g: Graph): Graph {

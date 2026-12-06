@@ -100,6 +100,31 @@ code { color: #b45309; font-size: 12px; }
   align-items: center; justify-content: center; text-align: center; gap: 4px;
 }
 
+/* Extract | Discover switch */
+.tabs { display: inline-flex; margin-left: auto; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.tabs button { border: 0; border-radius: 0; padding: 5px 10px; font-size: 13px; background: #fff; }
+.tabs button + button { border-left: 1px solid var(--border); }
+.tabs button.active { background: var(--accent); color: #fff; font-weight: 600; }
+
+/* Discover page */
+.intro { margin: -4px 0 0; font-size: 13px; line-height: 1.45; }
+.source { display: flex; flex-direction: column; gap: 6px; }
+.source .row { align-items: center; }
+.dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.paths { display: flex; flex-direction: column; gap: 8px; }
+.path { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.path.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.path .chain {
+  display: block; width: 100%; text-align: left; border: 0; border-radius: 0;
+  background: transparent; padding: 10px; line-height: 1.9; font-size: 13px;
+}
+.path .node { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.path .node i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.path .hop { margin: 0 6px; }
+.evidence { border-top: 1px solid var(--border); padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.hop-title { font-weight: 600; margin-bottom: 3px; }
+.evidence blockquote { margin: 3px 0 0; padding: 2px 0 2px 8px; border-left: 3px solid; font-style: italic; line-height: 1.4; }
+
 .spinner {
   width: 14px; height: 14px; border-radius: 50%;
   border: 2px solid rgba(255,255,255,.35); border-top-color: #fff;

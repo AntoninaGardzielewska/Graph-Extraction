@@ -74,13 +74,34 @@ override that environment variable if Ollama is running elsewhere.
 | Layout sliders | Change link distance and repulsion live |
 | Download JSON | Save the current graph |
 
+## Discover paths across sources
+
+The **Discover** tab (switch in the panel header) takes two to ten sources,
+such as articles. It extracts a graph from each, merges them, and lists the
+paths that **no single source states**: a → b in one source and b → c in
+another. Paths a single source states in full are left out, even if other
+sources repeat parts of them.
+
+| Control | Effect |
+|---|---|
+| + Add source / ✕ | Up to 10 sources; each needs a unique name |
+| Max hops | Longest path, in relations (2 = a → b → c) |
+| Also follow relations backwards | Also find a → b ← c, e.g. two drugs that both treat b |
+| Click a path | Highlight it on the graph and show, for every hop, the source and sentence it came from |
+
+Relations are coloured by the source that states them (dark when several
+sources do). Entities from different sources are matched by name, ignoring
+case, punctuation and a leading "the". The GUI has no embedding linker, so
+synonyms ("p53" / "TP53") stay separate; use the CLI with a linker for that
+(main README, "Discovery").
+
 ## Layout
 
 ```
 gui/
 ├── docker-compose.yml
 ├── backend/            FastAPI + uv. Depends on graph-extraction[anthropic] via path ../..
-│   ├── app/main.py     /api/health, /api/config, /api/extract
+│   ├── app/main.py     /api/health, /api/config, /api/extract, /api/discover
 │   └── app/json_sink.py  registers sink "json"
 └── frontend/           Vite + React + TypeScript + react-force-graph-2d, served by nginx
 ```
@@ -92,3 +113,9 @@ efforts. `POST /api/extract`, body
 `{"text": "...", "model": "claude-haiku-5-5", "effort": "low" | null}`,
 returns the raw `Extraction` and the graph as `{nodes, links}`. `model` is a
 catalogue entry ID and may be omitted to use `default_model`.
+
+`POST /api/discover`, body `{"sources": [{"name": "A", "text": "..."}, ...],
+"model": ..., "effort": ..., "max_hops": 2, "undirected": false}` (2–10
+sources, `max_hops` 2–4), returns the merged graph (`{nodes, links}`, each
+with its `sources`), the source names, and the cross-source `paths`, each with
+its hops and their evidence sentences.

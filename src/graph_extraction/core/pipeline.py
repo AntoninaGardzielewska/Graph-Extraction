@@ -1,5 +1,5 @@
 import inspect
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -9,6 +9,7 @@ from ..stages.linker.base import Linker
 from ..stages.sink.base import Sink
 from .config import load_config
 from .registry import ConfigError, Spec, build_spec, get
+from .types import Extraction
 
 
 class Pipeline:
@@ -55,17 +56,24 @@ class Pipeline:
     def _chunks(self, text: str) -> list[str]:
         return self.chunker(text) if self.chunker else [text]
 
+    def extract(self, text: str) -> Iterator[tuple[str, Extraction]]:
+        """Chunk, extract and link one text, yielding ``(chunk, extraction)``
+        without writing to the sink. Linker state carries over between calls,
+        so names from different texts are linked to the same entities."""
+        for chunk in self._chunks(text):
+            if chunk.strip():
+                ex = self.extractor(chunk)
+                if self.linker:
+                    ex = self.linker(ex, chunk)
+                yield chunk, ex
+
     def run(self, texts: str | Iterable[str]):
         """Extract from one text or many; returns ``sink.result()``."""
         if isinstance(texts, str):
             texts = [texts]
         for text in texts:
-            for chunk in self._chunks(text):
-                if chunk.strip():
-                    ex = self.extractor(chunk)
-                    if self.linker:
-                        ex = self.linker(ex, chunk)
-                    self.sink.write(ex)
+            for _, ex in self.extract(text):
+                self.sink.write(ex)
         return self.sink.result()
 
     def close(self) -> None:

@@ -43,7 +43,7 @@ STAGES = ("chunker", "extractor", "linker", "sink")
 # "evaluation" is validated by the evaluation runner itself.
 PIPELINE_OPTIONS = ("tracking", "optimization")
 # "ontologies" is a list of ontology specs shared by several stages.
-SECTIONS = (*STAGES, "ontologies", "evaluation", *PIPELINE_OPTIONS)
+SECTIONS = (*STAGES, "ontologies", "evaluation", "discovery", *PIPELINE_OPTIONS)
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:

@@ -2,8 +2,8 @@ export type Entity = { name: string; type: string }
 export type Relation = { subject: string; predicate: string; object: string }
 export type Extraction = { entities: Entity[]; relations: Relation[] }
 
-export type GraphNode = { id: string; type: string }
-export type GraphLink = { source: string; target: string; predicate: string }
+export type GraphNode = { id: string; type: string; sources?: string[] }
+export type GraphLink = { source: string; target: string; predicate: string; sources?: string[] }
 export type GraphJSON = { nodes: GraphNode[]; links: GraphLink[] }
 
 export type ModelOption = { id: string; label: string; provider: string; efforts: string[] }
@@ -37,6 +37,33 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const getConfig = () => request<Config>('/api/config')
+
+export type Evidence = { source: string; sentence: string }
+export type Hop = {
+  subject: string
+  predicate: string
+  object: string
+  reversed: boolean
+  sources: string[]
+  evidence: Evidence[]
+}
+export type PathNode = { name: string; type: string; id: string | null }
+export type DiscoveredPath = { nodes: PathNode[]; hops: Hop[]; sources: string[] }
+export type DiscoverResponse = { graph: GraphJSON; sources: string[]; paths: DiscoveredPath[] }
+export type DiscoverOptions = { maxHops: number; undirected: boolean }
+
+export const discover = (
+  sources: { name: string; text: string }[],
+  model: string,
+  effort: string | null,
+  options: DiscoverOptions,
+  signal?: AbortSignal,
+) =>
+  request<DiscoverResponse>('/api/discover', {
+    method: 'POST',
+    body: JSON.stringify({ sources, model, effort, max_hops: options.maxHops, undirected: options.undirected }),
+    signal,
+  })
 
 export const extract = (text: string, model: string, effort: string | null, signal?: AbortSignal) =>
   request<ExtractResponse>('/api/extract', {

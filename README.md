@@ -251,6 +251,57 @@ The sink writes its file when the `with` block exits.
 | sink | `jsonl` | `path` (stdout if omitted) |
 | sink | `memory` | none; `run()` returns one merged `Extraction` |
 
+## Discovery
+
+`graph-extraction discover` extracts a graph from each of several sources,
+merges them, and reports the relation paths that **no single source states**:
+source A says a → b, source B says b → c, so a → b → c is new. This is
+literature-based discovery (Swanson's "ABC" model). A path that one source
+states in full is left out, even if other sources repeat parts of it.
+
+```bash
+graph-extraction discover config.yaml a.txt b.txt c.txt            # one file per source
+graph-extraction discover config.yaml *.txt --max-hops 3 --undirected
+graph-extraction discover config.yaml *.txt --start-types CHEMICAL --end-types DISEASE
+```
+
+It prints the paths and writes a JSON report (default
+`out/discovery/<config name>.json`): the merged graph with the sources of
+every entity and relation, and each path with its hops, the sources stating
+each hop, and the sentence each was taken from.
+
+```python
+from graph_extraction import discover
+
+report = discover("config.yaml", {"A": text_a, "B": text_b}, max_hops=3)
+for path in report.paths:
+    print(path.describe(), path.sources)   # fish oil -REDUCES-> blood viscosity -WORSENS-> ...
+```
+
+All sources go through one pipeline, so the linker's memory spans sources:
+"p53" in one source and "TP53" in another become the same node (and get the
+same ontology ID). Without a linker, entities are matched by name, ignoring
+case, punctuation and a leading "the". Linking matters here: a shared entity
+named differently in two sources hides every path through it.
+
+The `discovery` section is optional; these are the defaults:
+
+```yaml
+discovery:
+  max_hops: 2           # longest path in relations, 2-5 (CLI: --max-hops)
+  undirected: false     # also walk relations backwards: a -> b <- c (CLI: --undirected)
+  minimal: true         # skip paths that only extend a shorter cross-source path (CLI: --all-paths)
+  start_types: null     # only paths starting at these entity types (CLI: --start-types)
+  end_types: null       # only paths ending at these entity types (CLI: --end-types)
+  limit: 1000           # most paths reported (CLI: -n)
+  output: null          # report path (CLI: -o)
+```
+
+`minimal` keeps each path that joins sources once: in a -A-> b -A-> c -B-> d
+-B-> e it reports b → c → d, not also a → b → c → d → e. Paths are sorted by
+length, then by how much evidence supports their weakest hop. The web GUI has
+a **Discover** tab for the same thing (gui/README.md).
+
 ## Semantic chunking
 
 `chunker: semantic` splits where the topic changes instead of at a fixed size,
