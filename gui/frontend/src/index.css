@@ -148,7 +148,10 @@ button.link:hover:not(:disabled) { text-decoration: underline; }
 .pipeline-page { display: grid; grid-template-columns: 330px 1fr 340px; height: 100vh; }
 .pipeline-page .panel { width: auto; }
 .pipeline-page .inspector { border-right: 0; border-left: 1px solid var(--border); }
-.pipeline-main { overflow: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.pipeline-main {
+  overflow: auto; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px;
+}
+.pipeline-main > * { width: 100%; max-width: 460px; }
 
 .palette-group h3 { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
 .palette-group .count { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; }
@@ -170,19 +173,20 @@ button.link:hover:not(:disabled) { text-decoration: underline; }
 .badge.warn { background: #fef3c7; color: #92400e; }
 .badge.idea-badge { background: #f1f5f9; color: #475569; }
 
-.flow { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
-.flow-arrow { align-self: center; color: #94a3b8; font-size: 22px; }
+/* The pipeline reads top to bottom: Text ↓ Chunker ↓ Extractor ↓ Linker ↓ Graph. */
+.flow { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.flow-arrow { color: #94a3b8; font-size: 22px; line-height: 1; }
 .endpoint {
   align-self: center; padding: 10px 14px; border-radius: 999px; background: #0f172a; color: #fff;
   font-weight: 600; font-size: 13px;
 }
 .stage-slot {
-  width: 250px; min-height: 170px; border: 2px dashed transparent; border-radius: 14px; padding: 8px;
+  width: 100%; border: 2px dashed transparent; border-radius: 14px; padding: 8px;
   transition: border-color .15s, background .15s;
 }
 .stage-slot.can-drop, .nested-slot.can-drop { border-color: var(--accent); background: #eef2ff; }
 .slot-title { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
-.slot-desc { color: var(--muted); font-size: 12px; margin: 2px 0 8px; min-height: 30px; }
+.slot-desc { color: var(--muted); font-size: 12px; margin: 2px 0 8px; }
 .ghost-slot {
   display: block; width: 100%; text-align: center; border: 1.5px dashed #cbd5e1; border-radius: 10px;
   padding: 10px; color: var(--muted); font-size: 12px; background: transparent;
@@ -211,12 +215,9 @@ button.link:hover:not(:disabled) { text-decoration: underline; }
 .nested-slot .block-card { box-shadow: none; }
 
 .hint-box { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; padding: 8px 10px; border-radius: 8px; font-size: 13px; width: fit-content; }
-.below-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
-.problems, .yaml { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 10px 12px; }
-.problems h3, .yaml h3 { margin-top: 0; display: flex; justify-content: space-between; align-items: center; }
-.yaml .row button { padding: 3px 8px; font-size: 12px; }
-.yaml pre { margin: 0; font-size: 12px; background: var(--bg); padding: 10px; border-radius: 8px; overflow: auto; max-height: 300px; }
-.yaml p { font-size: 12px; margin: 8px 0 0; }
+.problems { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 10px 12px; }
+.problems h3 { margin-top: 0; display: flex; justify-content: space-between; align-items: center; }
+.problems h3 button { padding: 3px 8px; font-size: 12px; text-transform: none; letter-spacing: 0; }
 .ok { color: #047857; font-weight: 600; font-size: 13px; }
 .problem { display: block; width: 100%; text-align: left; margin: 4px 0; font-size: 12.5px; border-color: #fecaca; background: #fef2f2; }
 
@@ -234,10 +235,6 @@ button.link:hover:not(:disabled) { text-decoration: underline; }
 @media (max-width: 1100px) {
   .pipeline-page { grid-template-columns: 1fr; height: auto; }
   .pipeline-page .panel { border: 0; border-bottom: 1px solid var(--border); }
-  .below-flow { grid-template-columns: 1fr; }
-  .stage-slot { width: 100%; }
-  .flow { flex-direction: column; align-items: stretch; }
-  .flow-arrow { transform: rotate(90deg); }
 }
 
 .spinner {

@@ -287,13 +287,6 @@ export default function PipelinePage({ catalog, pipeline, onChange, check, backe
     onChange(setSpec(pipeline, selected, next))
   }
 
-  function download() {
-    const url = URL.createObjectURL(new Blob([check?.yaml ?? ''], { type: 'text/yaml' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'pipeline.yaml' })
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
   return (
     <div className="pipeline-page" onDragEnd={() => setDragging(null)}>
       <aside className="panel palette">
@@ -322,30 +315,21 @@ export default function PipelinePage({ catalog, pipeline, onChange, check, backe
         </div>
         {hint && <div className="hint-box">{hint}</div>}
 
-        <div className="below-flow">
-          <section className="problems">
-            <h3>Check</h3>
-            {!check && <span className="muted">Checking…</span>}
-            {check && errors.length === 0 && <span className="ok">✓ Ready to run</span>}
-            {errors.map((e) => (
-              <button key={e.path + e.message} className="problem" onClick={() => setSelected(errorBlockPath(e.path))}>
-                <code>{e.path}</code> {e.message}
-              </button>
-            ))}
-          </section>
-          <section className="yaml">
-            <h3>
-              Config (YAML)
-              <span className="row">
-                <button onClick={() => navigator.clipboard?.writeText(check?.yaml ?? '')}>Copy</button>
-                <button onClick={download}>Download</button>
-                <button className="danger" onClick={() => catalog && onChange(structuredClone(catalog.default_pipeline))}>Reset</button>
-              </span>
-            </h3>
-            <pre>{check?.yaml ?? ''}</pre>
-            <p className="muted">The same file runs from the CLI: <code>graph-extraction pipeline.yaml input.txt</code> (add a sink).</p>
-          </section>
-        </div>
+        <section className="problems">
+          <h3>
+            Check
+            <button className="danger" onClick={() => catalog && onChange(structuredClone(catalog.default_pipeline))}>
+              Reset pipeline
+            </button>
+          </h3>
+          {!check && <span className="muted">Checking…</span>}
+          {check && errors.length === 0 && <span className="ok">✓ Ready to run</span>}
+          {errors.map((e) => (
+            <button key={e.path + e.message} className="problem" onClick={() => setSelected(errorBlockPath(e.path))}>
+              <code>{e.path}</code> {e.message}
+            </button>
+          ))}
+        </section>
       </main>
 
       <aside className="panel inspector">
@@ -401,7 +385,7 @@ export default function PipelinePage({ catalog, pipeline, onChange, check, backe
 function FlowStep({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="flow-arrow" aria-hidden>→</div>
+      <div className="flow-arrow" aria-hidden>↓</div>
       {children}
     </>
   )

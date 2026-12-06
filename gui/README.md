@@ -56,8 +56,8 @@ uv run mlflow ui --backend-store-uri sqlite:///gui/mlflow/mlflow.db --port 5001
 ## Pipeline
 
 The **Pipeline** tab is where you set up what Extract and Discover run. It
-shows the pipeline as blocks, Text → Chunker → Extractor → Linker → Graph, and
-every block the package has, in a palette on the left.
+shows the pipeline as blocks from top to bottom, Text → Chunker → Extractor →
+Linker → Graph, and every block the package has, in a palette on the left.
 
 | Action | Result |
 |---|---|
@@ -65,8 +65,7 @@ every block the package has, in a palette on the left.
 | Click a block in the palette | Put it in its usual slot (an LLM into the extractor, an ontology into the linker) |
 | Click a block in the pipeline | Edit its options on the right; descriptions come from the code |
 | ✕ on a block | Switch the stage off (chunker, linker), go back to the default (nested blocks), or remove it (ontologies) |
-| Copy / Download | The same pipeline as a YAML config for the CLI |
-| Reset | Back to the default pipeline |
+| Reset pipeline | Back to the default pipeline |
 
 Blocks nest: the extractor holds its language model, the embedding linker its
 embedder and ontologies. Every change is checked by the backend without loading
