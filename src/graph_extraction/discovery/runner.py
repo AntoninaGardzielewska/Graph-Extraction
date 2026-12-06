@@ -40,7 +40,7 @@ class DiscoveryReport(BaseModel):
         for p in self.paths[:max_paths]:
             lines.append(f"\n  {p.describe()}")
             for hop in p.hops:
-                lines.append(f"      {hop.subject} -{hop.predicate}-> {hop.object}   [{', '.join(hop.sources)}]")
+                lines.append(f"      {hop.subject} -{hop.label()}-> {hop.object}   [{', '.join(hop.sources)}]")
         if len(self.paths) > max_paths:
             lines.append(f"\n  ... {len(self.paths) - max_paths} more in the JSON report")
         return "\n".join(lines)

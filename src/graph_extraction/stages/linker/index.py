@@ -60,6 +60,10 @@ class CandidateIndex(ABC):
     def merge(self, c: Canonical, surface: str, type_: str, name_vec, ctx_vec) -> None:
         """Record another mention of ``c``."""
 
+    @abstractmethod
+    def add_alias(self, c: Canonical, alias: str) -> None:
+        """Record another name of ``c`` without a mention vector."""
+
 
 class InMemoryIndex(CandidateIndex):
     """Grows from the entities seen so far; brute-force cosine search."""
@@ -139,3 +143,8 @@ class InMemoryIndex(CandidateIndex):
             c.aliases.append(surface)
         self._index_surface(c, surface)
         self._matrices = None
+
+    def add_alias(self, c, alias):
+        if alias not in c.surface_forms:
+            c.aliases.append(alias)
+        self._index_surface(c, alias)

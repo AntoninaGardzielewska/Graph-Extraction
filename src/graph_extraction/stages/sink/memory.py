@@ -25,7 +25,7 @@ class MemorySink(Sink):
             if known.id is None:
                 known.id = ent.id
         for rel in ex.relations:
-            self.relations.setdefault((rel.subject, rel.predicate, rel.object), rel.model_copy())
+            self.relations.setdefault(rel.key(), rel.model_copy())
 
     def result(self) -> Extraction:
         return Extraction(

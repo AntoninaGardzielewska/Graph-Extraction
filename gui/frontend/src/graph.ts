@@ -2,14 +2,26 @@ import type { LinkObject, NodeObject } from 'react-force-graph-2d'
 import type { GraphJSON } from './api'
 
 export type Node = NodeObject<{ id: string; type: string; sources?: string[] }>
-export type Link = LinkObject<Node, { predicate: string; sources?: string[] }>
+export type Link = LinkObject<
+  Node,
+  { predicate: string; sources?: string[]; subject_qualifier?: string | null; object_qualifier?: string | null }
+>
 export type Graph = { nodes: Node[]; links: Link[] }
 
 /** force-graph replaces link endpoints with node objects once it runs. */
 export const endId = (end: Link['source']): string =>
   typeof end === 'object' && end !== null ? String(end.id) : String(end)
 
-export const linkKey = (l: Link) => `${endId(l.source)}|${l.predicate}|${endId(l.target)}`
+export const linkKey = (l: Link) =>
+  `${endId(l.source)}|${l.predicate}|${endId(l.target)}|${l.subject_qualifier ?? ''}|${l.object_qualifier ?? ''}`
+
+/** ↑ / ↓ for INCREASED / DECREASED; other qualifiers in lower case. */
+export const qualifierMark = (q?: string | null) =>
+  !q ? '' : q === 'INCREASED' ? '↑' : q === 'DECREASED' ? '↓' : q.toLowerCase()
+
+/** Predicate with qualifiers: "↑WORSENS" = a high subject worsens the object. */
+export const linkLabel = (l: { predicate: string; subject_qualifier?: string | null; object_qualifier?: string | null }) =>
+  `${qualifierMark(l.subject_qualifier)}${l.predicate}${qualifierMark(l.object_qualifier)}`
 
 /**
  * Merge an incoming graph into the current one. Existing node objects are

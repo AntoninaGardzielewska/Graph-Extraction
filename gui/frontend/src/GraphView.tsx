@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
-import { endId, linkKey, typeColor, type Graph, type Link, type Node } from './graph'
+import { endId, linkKey, linkLabel, typeColor, type Graph, type Link, type Node } from './graph'
 
 type Props = {
   graph: Graph
@@ -143,13 +143,14 @@ export default function GraphView({
       const y = cp ? 0.25 * s.y! + 0.5 * cp[1] + 0.25 * t.y! : (s.y! + t.y!) / 2
       const fontSize = Math.max(9 / scale, 2)
       ctx.font = `${fontSize}px Inter, system-ui, sans-serif`
-      const w = ctx.measureText(l.predicate).width
+      const label = linkLabel(l)
+      const w = ctx.measureText(label).width
       ctx.fillStyle = 'rgba(255,255,255,0.9)'
       ctx.fillRect(x - w / 2 - 2 / scale, y - fontSize / 2 - 1 / scale, w + 4 / scale, fontSize + 2 / scale)
       ctx.fillStyle = '#b45309'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(l.predicate, x, y)
+      ctx.fillText(label, x, y)
     },
     [showLinkLabels, focus, linkActive],
   )
@@ -179,7 +180,10 @@ export default function GraphView({
           linkCurvature={(l) => (l.curvature as number | undefined) ?? 0}
           linkDirectionalArrowLength={5}
           linkDirectionalArrowRelPos={0.92}
-          linkLabel={(l) => `${endId(l.source)} —${l.predicate}→ ${endId(l.target)}`}
+          linkLabel={(l) => {
+            const q = (v?: string | null) => (v ? ` (${v.toLowerCase()})` : '')
+            return `${endId(l.source)}${q(l.subject_qualifier)} —${l.predicate}→ ${endId(l.target)}${q(l.object_qualifier)}`
+          }}
           linkCanvasObjectMode={() => 'after'}
           linkCanvasObject={drawLinkLabel}
           onNodeHover={(n) => setHover(n ? n.id : null)}

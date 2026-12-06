@@ -21,7 +21,7 @@ class JSONGraphSink(Sink):
 
     def __init__(self):
         self._nodes: dict[str, dict] = {}
-        self._links: dict[tuple[str, str, str], dict] = {}
+        self._links: dict[tuple, dict] = {}
 
     def _node(self, name: str, type_: str = "UNKNOWN") -> None:
         existing = self._nodes.get(name)
@@ -36,15 +36,12 @@ class JSONGraphSink(Sink):
         for rel in ex.relations:
             self._node(rel.subject)
             self._node(rel.object)
-            key = (rel.subject, rel.predicate, rel.object)
-            self._links.setdefault(
-                key,
-                {
-                    "source": rel.subject,
-                    "target": rel.object,
-                    "predicate": rel.predicate,
-                },
-            )
+            link = {"source": rel.subject, "target": rel.object, "predicate": rel.predicate}
+            if rel.subject_qualifier:
+                link["subject_qualifier"] = rel.subject_qualifier
+            if rel.object_qualifier:
+                link["object_qualifier"] = rel.object_qualifier
+            self._links.setdefault(rel.key(), link)
         return self.graph
 
     @property

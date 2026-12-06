@@ -90,7 +90,12 @@ sources repeat parts of them.
 | Click a path | Highlight it on the graph and show, for every hop, the source and sentence it came from |
 
 Relations are coloured by the source that states them (dark when several
-sources do). Entities from different sources are matched by name, ignoring
+sources do). Arrows in labels show qualifiers: `↑WORSENS` means a *high*
+subject worsens the object (main README, "Qualifiers"). Each path shows the
+effect its chain suggests, e.g. **fish oil may alleviate Raynaud's disease**
+(green for alleviate, red for worsen); it is a hypothesis, not a finding.
+Relations such as ASSOCIATED_WITH are walked both ways without the backwards
+option, since they state no direction. Entities from different sources are matched by name, ignoring
 case, punctuation and a leading "the". The GUI has no embedding linker, so
 synonyms ("p53" / "TP53") stay separate; use the CLI with a linker for that
 (main README, "Discovery").

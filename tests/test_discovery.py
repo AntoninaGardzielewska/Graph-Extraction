@@ -34,7 +34,7 @@ def test_two_sources_make_a_new_path():
     g = graph(A, B)
     assert set(g.nodes) == {"fish oil", "blood viscosity", "raynaud s disease"}  # "Blood Viscosity" merged
     paths = find_paths(g)
-    assert describe(paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease"]
+    assert describe(paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease  => may alleviate"]
     p = paths[0]
     assert p.sources == ["A", "B"]
     assert [h.sources for h in p.hops] == [["A"], ["B"]]
@@ -47,7 +47,7 @@ def test_path_one_source_already_states_is_not_new():
          ex([("fish oil", "CHEMICAL"), ("blood viscosity", "PHENOTYPE"), ("stroke", "DISEASE")],
             [("fish oil", "REDUCES", "blood viscosity"), ("blood viscosity", "RAISES", "stroke")]))
     paths = find_paths(graph(A, B, c))
-    assert describe(paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease"]
+    assert describe(paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease  => may alleviate"]
     # The shared first edge is credited to both sources that state it.
     assert paths[0].hops[0].sources == ["A", "C"]
 
@@ -102,7 +102,7 @@ def test_ontology_ids_merge_nodes():
                                relations=[Relation(subject="breast cancer", predicate="TREATED_BY", object="y")]))
     g = graph(a, b)
     assert len(g.nodes) == 3 and g.nodes["bc"].aliases == ["breast cancer"]
-    assert describe(find_paths(g)) == ["x -CAUSES-> BC -TREATED_BY-> y"]
+    assert describe(find_paths(g)) == ["x -CAUSES-> BC -TREATED_BY-> y  => may decrease"]
 
 
 def test_evidence_sentence():
@@ -141,7 +141,7 @@ CONFIG = {"extractor": "by_text", "sink": "networkx"}
 
 def test_discover_api():
     report = discover(CONFIG, {"A": A[1], "B": B[1]})
-    assert describe(report.paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease"]
+    assert describe(report.paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease  => may alleviate"]
     assert report.graph.sources == ["A", "B"]
     assert "fish oil" in report.summary()
 

@@ -223,6 +223,8 @@ def _discover(req: DiscoverRequest, model_option: ModelOption) -> DiscoverRespon
                     "target": g.nodes[e.object].name,
                     "predicate": e.predicate,
                     "sources": e.sources,
+                    **({"subject_qualifier": e.subject_qualifier} if e.subject_qualifier else {}),
+                    **({"object_qualifier": e.object_qualifier} if e.object_qualifier else {}),
                 }
                 for e in g.edges.values()
             ],

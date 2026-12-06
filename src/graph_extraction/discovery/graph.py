@@ -6,6 +6,7 @@ from collections.abc import Iterable
 
 from pydantic import BaseModel, Field, PrivateAttr
 
+from ..core.qualifiers import relation_sign
 from ..core.text import split_sentences
 from ..core.types import Entity, Extraction
 from ..evaluation.scoring import normalize
@@ -29,6 +30,9 @@ class Edge(BaseModel):
     subject: str  # node keys
     predicate: str
     object: str
+    subject_qualifier: str | None = None  # "high blood viscosity worsens...": INCREASED
+    object_qualifier: str | None = None
+    sign: int | None = None  # +1 more subject -> more object, -1 less, None unknown
     sources: list[str] = Field(default_factory=list)
     evidence: list[Evidence] = Field(default_factory=list)
 
@@ -44,7 +48,7 @@ class SourceGraph(BaseModel):
 
     sources: list[str] = Field(default_factory=list)
     nodes: dict[str, Node] = Field(default_factory=dict)
-    edges: dict[str, Edge] = Field(default_factory=dict)  # "s|p|o" -> edge
+    edges: dict[str, Edge] = Field(default_factory=dict)  # "s|p|o|sq|oq" -> edge
 
     # Lookup indexes: normalised name/alias -> node key, ontology ID -> node key.
     _by_form: dict[str, str] = PrivateAttr(default_factory=dict)
@@ -102,7 +106,12 @@ class SourceGraph(BaseModel):
             s, o = keys[rel.subject], keys[rel.object]
             if s == o:
                 continue
-            edge = self.edges.setdefault(f"{s}|{rel.predicate}|{o}", Edge(subject=s, predicate=rel.predicate, object=o))
+            sq, oq = rel.subject_qualifier, rel.object_qualifier
+            edge = self.edges.setdefault(
+                f"{s}|{rel.predicate}|{o}|{sq or ''}|{oq or ''}",
+                Edge(subject=s, predicate=rel.predicate, object=o, subject_qualifier=sq, object_qualifier=oq,
+                     sign=relation_sign(rel.predicate, sq, oq)),
+            )
             if source not in edge.sources:
                 edge.sources.append(source)
             sentence = evidence_sentence(sentences, forms[rel.subject], forms[rel.object]) or chunk[:300]

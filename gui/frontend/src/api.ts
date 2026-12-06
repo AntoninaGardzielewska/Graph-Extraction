@@ -1,9 +1,22 @@
 export type Entity = { name: string; type: string }
-export type Relation = { subject: string; predicate: string; object: string }
+export type Relation = {
+  subject: string
+  predicate: string
+  object: string
+  subject_qualifier?: string | null
+  object_qualifier?: string | null
+}
 export type Extraction = { entities: Entity[]; relations: Relation[] }
 
 export type GraphNode = { id: string; type: string; sources?: string[] }
-export type GraphLink = { source: string; target: string; predicate: string; sources?: string[] }
+export type GraphLink = {
+  source: string
+  target: string
+  predicate: string
+  sources?: string[]
+  subject_qualifier?: string
+  object_qualifier?: string
+}
 export type GraphJSON = { nodes: GraphNode[]; links: GraphLink[] }
 
 export type ModelOption = { id: string; label: string; provider: string; efforts: string[] }
@@ -43,12 +56,21 @@ export type Hop = {
   subject: string
   predicate: string
   object: string
+  subject_qualifier: string | null
+  object_qualifier: string | null
+  sign: number | null
   reversed: boolean
   sources: string[]
   evidence: Evidence[]
 }
 export type PathNode = { name: string; type: string; id: string | null }
-export type DiscoveredPath = { nodes: PathNode[]; hops: Hop[]; sources: string[] }
+export type DiscoveredPath = {
+  nodes: PathNode[]
+  hops: Hop[]
+  sources: string[]
+  effect: 'increase' | 'decrease' | null
+  effect_label: string | null
+}
 export type DiscoverResponse = { graph: GraphJSON; sources: string[]; paths: DiscoveredPath[] }
 export type DiscoverOptions = { maxHops: number; undirected: boolean }
 

@@ -240,7 +240,7 @@ The sink writes its file when the `with` block exits.
 | chunker | `none` | none |
 | chunker | `paragraphs` | `max_chars` |
 | chunker | `semantic` | `embedder`, `breakpoint_std`, `breakpoint_percentile`, `threshold`, `window`, `max_chars`, `min_chars` |
-| extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens` |
+| extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens`, `split_qualifiers`, `keep_names` |
 | linker | `none` | none |
 | linker | `embedding` | `embedder`, `threshold`, `name_weight`, `same_type`, `context_window`, `max_context_chars` |
 | linker | `embedding` (ontologies) | `ontologies` (top level), `ontology_threshold`, `unmatched`, `cache_dir` |
@@ -275,7 +275,8 @@ from graph_extraction import discover
 
 report = discover("config.yaml", {"A": text_a, "B": text_b}, max_hops=3)
 for path in report.paths:
-    print(path.describe(), path.sources)   # fish oil -REDUCES-> blood viscosity -WORSENS-> ...
+    print(path.describe(), path.sources)
+# fish oil -REDUCES-> blood viscosity -↑WORSENS-> Raynaud's disease  => may alleviate
 ```
 
 All sources go through one pipeline, so the linker's memory spans sources:
@@ -290,6 +291,9 @@ The `discovery` section is optional; these are the defaults:
 discovery:
   max_hops: 2           # longest path in relations, 2-5 (CLI: --max-hops)
   undirected: false     # also walk relations backwards: a -> b <- c (CLI: --undirected)
+  symmetric_predicates: [ASSOCIATED_WITH, CORRELATED_WITH, INTERACTS_WITH, RELATED_TO,
+    LINKED_TO, COOCCURS_WITH, COEXPRESSED_WITH, SIMILAR_TO, BINDS, BINDS_TO]
+                        # always walked both ways: they state no direction
   minimal: true         # skip paths that only extend a shorter cross-source path (CLI: --all-paths)
   start_types: null     # only paths starting at these entity types (CLI: --start-types)
   end_types: null       # only paths ending at these entity types (CLI: --end-types)
@@ -301,6 +305,53 @@ discovery:
 -B-> e it reports b → c → d, not also a → b → c → d → e. Paths are sorted by
 length, then by how much evidence supports their weakest hop. The web GUI has
 a **Discover** tab for the same thing (gui/README.md).
+
+**Effect.** Each path gets the direction of effect its chain suggests, from
+the signs of its hops (see [Qualifiers](#qualifiers)): fish oil REDUCES (−)
+blood viscosity, and *high* blood viscosity WORSENS (+) Raynaud's disease, so
+fish oil **may alleviate** Raynaud's (− × + = −). Paths ending at a disease or
+phenotype read "may alleviate" / "may worsen", others "may decrease" / "may
+increase"; a hop with no known sign (PART_OF, ABNORMAL states, negations)
+leaves the effect empty. The effect is a hypothesis built from the sign of
+each claim, not a finding: dose, size of effect and other pathways can change
+it.
+
+## Qualifiers
+
+Sources describe the same thing in different states: "fish oil reduces
+blood viscosity", "*high* blood viscosity worsens Raynaud's disease". If the
+state stays in the name, "high blood viscosity" is a different node and the
+path between the two sources is lost. So entity names are kept bare and the
+state goes on the relation, as `subject_qualifier` / `object_qualifier`:
+`INCREASED`, `DECREASED` or `ABNORMAL` (other values are kept as written).
+
+```
+blood viscosity -WORSENS-> Raynaud's disease   subject_qualifier: INCREASED
+```
+
+The LLM is asked to do this (the schema and prompt describe both fields), and
+the extractor fixes what it misses (`split_qualifiers: true`, the default):
+
+| Model output | After cleanup |
+|---|---|
+| entity "High blood viscosity" | entity "blood viscosity" (alias "High blood viscosity"), qualifier INCREASED on its relations |
+| "elevated levels of triglycerides" | "triglycerides", INCREASED |
+| predicate `ASSOCIATED_WITH_INCREASED` | `ASSOCIATED_WITH`, object INCREASED |
+| `B CAUSED_BY A`, `B TREATED_BY A` | `A CAUSES B`, `A TREATS B` (common passives turned around) |
+| "low-density lipoprotein", "high grade glioma", "low back pain" | unchanged: the word is part of the concept |
+
+Add names that must never be split with `keep_names: [...]` on the extractor.
+Relations with different qualifiers are different statements (separate edges
+in every sink; NetworkX keys them `WORSENS|INCREASED|`). Evaluation ignores
+qualifiers and compares subject, predicate and object as before; the original
+names are kept as aliases, so a gold name such as "elevated triglycerides"
+still matches the bare "triglycerides" node.
+
+The **sign** of a relation is whether more subject means more object: +1 for
+CAUSES, INCREASES, WORSENS..., −1 for REDUCES, INHIBITS, TREATS..., times −1
+for a DECREASED qualifier ("low X causes Y" is −1). ASSOCIATED_WITH has a sign
+only with a qualifier ("associated with increased Y" is +1). Discovery
+multiplies the signs along a path to get its effect.
 
 ## Semantic chunking
 

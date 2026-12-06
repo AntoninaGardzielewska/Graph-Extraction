@@ -10,13 +10,22 @@ _FORMATS = (".graphml", ".gexf", ".json")
 ALIAS_SEP = "|"
 
 
+def edge_key(rel) -> str:
+    """The predicate, plus qualifiers when there are any: "WORSENS",
+    "WORSENS|INCREASED|" (subject increased), "CAUSES||DECREASED"."""
+    if not (rel.subject_qualifier or rel.object_qualifier):
+        return rel.predicate
+    return f"{rel.predicate}|{rel.subject_qualifier or ''}|{rel.object_qualifier or ''}"
+
+
 @register("sink", "networkx")
 class NetworkXSink(Sink):
     """Accumulate extractions into a ``networkx.MultiDiGraph``.
 
     Nodes are entity names (attributes ``type`` and, after linking,
     ``aliases`` joined with ``|`` and ``ontology_id``); edges are keyed by
-    predicate. If ``path`` is given the graph is written on ``close()``;
+    predicate (plus qualifiers, see ``edge_key``) and carry ``predicate`` and
+    any ``subject_qualifier`` / ``object_qualifier``. If ``path`` is given the graph is written on ``close()``;
     the format follows the extension (.graphml, .gexf, or .json node-link).
     """
 
@@ -50,10 +59,15 @@ class NetworkXSink(Sink):
                 aliases += [a for a in ent.aliases if a not in aliases]
                 node["aliases"] = ALIAS_SEP.join(aliases)
         for rel in ex.relations:
-            if not self.graph.has_edge(rel.subject, rel.object, key=rel.predicate):
-                self.graph.add_edge(
-                    rel.subject, rel.object, key=rel.predicate, predicate=rel.predicate
-                )
+            key = edge_key(rel)
+            if not self.graph.has_edge(rel.subject, rel.object, key=key):
+                attrs = {"predicate": rel.predicate}
+                # GraphML/GEXF can't store None, so only set qualifiers that exist.
+                if rel.subject_qualifier:
+                    attrs["subject_qualifier"] = rel.subject_qualifier
+                if rel.object_qualifier:
+                    attrs["object_qualifier"] = rel.object_qualifier
+                self.graph.add_edge(rel.subject, rel.object, key=key, **attrs)
 
     def result(self):
         return self.graph

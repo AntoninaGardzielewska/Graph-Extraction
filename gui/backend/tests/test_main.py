@@ -173,3 +173,26 @@ class DiscoverTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as error:
             asyncio.run(main.discover_paths(request))
         self.assertEqual(error.exception.status_code, 400)
+
+
+class JSONSinkQualifierTests(unittest.TestCase):
+    def test_qualified_statements_are_separate_links(self):
+        from graph_extraction.core.types import Entity, Relation
+
+        from app.json_sink import JSONGraphSink
+
+        sink = JSONGraphSink()
+        graph = sink.write(main.Extraction(
+            entities=[Entity(name="blood viscosity", type="PHENOTYPE"), Entity(name="Raynaud's", type="DISEASE")],
+            relations=[
+                Relation(subject="blood viscosity", predicate="WORSENS", object="Raynaud's", subject_qualifier="INCREASED"),
+                Relation(subject="blood viscosity", predicate="WORSENS", object="Raynaud's"),
+            ],
+        ))
+        self.assertEqual(
+            graph["links"],
+            [
+                {"source": "blood viscosity", "target": "Raynaud's", "predicate": "WORSENS", "subject_qualifier": "INCREASED"},
+                {"source": "blood viscosity", "target": "Raynaud's", "predicate": "WORSENS"},
+            ],
+        )

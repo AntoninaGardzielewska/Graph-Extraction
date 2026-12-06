@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { discover, type Config, type DiscoverResponse, type DiscoveredPath } from './api'
 import GraphView from './GraphView'
 import ModeTabs, { type Mode } from './ModeTabs'
-import { assignCurvature, fromJSON, sourceColor, typeColor, type Graph, type Link } from './graph'
+import { assignCurvature, fromJSON, linkLabel, qualifierMark, sourceColor, typeColor, type Graph, type Link } from './graph'
 
 type Source = { name: string; text: string }
 
@@ -23,7 +23,8 @@ const SAMPLES: Source[] = [
 ]
 
 const EMPTY: Graph = { nodes: [], links: [] }
-const hopKey = (h: DiscoveredPath['hops'][number]) => `${h.subject}|${h.predicate}|${h.object}`
+const hopKey = (h: DiscoveredPath['hops'][number]) =>
+  `${h.subject}|${h.predicate}|${h.object}|${h.subject_qualifier ?? ''}|${h.object_qualifier ?? ''}`
 
 type Props = { config: Config | null; backendError: string | null; onMode: (m: Mode) => void }
 
@@ -204,18 +205,26 @@ export default function DiscoverPage({ config, backendError, onMode }: Props) {
                     {p.nodes.map((n, j) => (
                       <span key={j}>
                         {j > 0 && (
-                          <code className="hop">{p.hops[j - 1].reversed ? `←${p.hops[j - 1].predicate}─` : `─${p.hops[j - 1].predicate}→`}</code>
+                          <code className="hop">{p.hops[j - 1].reversed ? `←${linkLabel(p.hops[j - 1])}─` : `─${linkLabel(p.hops[j - 1])}→`}</code>
                         )}
                         <span className="node"><i style={{ background: typeColor(n.type) }} />{n.name}</span>
                       </span>
                     ))}
+                    {p.effect_label && (
+                      <span className={`effect ${p.effect_label === 'may alleviate' ? 'good' : p.effect_label === 'may worsen' ? 'bad' : ''}`} title="Product of the signs of each hop; a hypothesis, not a finding">
+                        {p.nodes[0].name} {p.effect_label} {p.nodes[p.nodes.length - 1].name}
+                      </span>
+                    )}
                   </button>
                   {picked === i && (
                     <div className="evidence">
                       {p.hops.map((h, j) => (
                         <div key={j}>
                           <div className="hop-title">
-                            {h.subject} <code>{h.predicate}</code> {h.object}
+                            {h.subject_qualifier && <span className="qual">{qualifierMark(h.subject_qualifier)}</span>}
+                            {h.subject} <code>{h.predicate}</code>{' '}
+                            {h.object_qualifier && <span className="qual">{qualifierMark(h.object_qualifier)}</span>}
+                            {h.object}
                           </div>
                           {h.evidence.map((ev, k) => (
                             <blockquote key={k} style={{ borderColor: sourceColor(order, ev.source) }}>

@@ -123,6 +123,14 @@ code { color: #b45309; font-size: 12px; }
 .path .hop { margin: 0 6px; }
 .evidence { border-top: 1px solid var(--border); padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
 .hop-title { font-weight: 600; margin-bottom: 3px; }
+.effect {
+  display: block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; width: fit-content;
+  font-size: 12px; font-weight: 600;
+  background: #f1f5f9; color: #334155;
+}
+.effect.good { background: #ecfdf5; color: #047857; }
+.effect.bad { background: #fef2f2; color: #b91c1c; }
+.qual { color: #b45309; font-weight: 700; margin-right: 2px; }
 .evidence blockquote { margin: 3px 0 0; padding: 2px 0 2px 8px; border-left: 3px solid; font-style: italic; line-height: 1.4; }
 
 .spinner {

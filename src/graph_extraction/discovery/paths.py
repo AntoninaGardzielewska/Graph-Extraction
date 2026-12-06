@@ -7,19 +7,38 @@ not reported.
 """
 
 from collections import defaultdict
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from .graph import Edge, Evidence, Node, SourceGraph
 
 
+_ARROWS = {"INCREASED": "↑", "DECREASED": "↓"}
+
+
+def qualifier_mark(q: str | None) -> str:
+    return "" if q is None else _ARROWS.get(q, q.lower())
+
+
 class Hop(BaseModel):
     subject: str  # display names, in the order the edge was stated
     predicate: str
     object: str
-    reversed: bool = False  # walked against the arrow (undirected search)
+    subject_qualifier: str | None = None
+    object_qualifier: str | None = None
+    sign: int | None = None
+    reversed: bool = False  # walked against the arrow (undirected or symmetric)
     sources: list[str]
     evidence: list[Evidence]
+
+    def label(self) -> str:
+        """Predicate with qualifiers: "↑WORSENS" = high subject worsens."""
+        return f"{qualifier_mark(self.subject_qualifier)}{self.predicate}{qualifier_mark(self.object_qualifier)}"
+
+
+# End types for which an increase reads as "worsen" and a decrease as "alleviate".
+CONDITION_TYPES = {"DISEASE", "DISORDER", "PHENOTYPE", "SYMPTOM", "SIGN", "CONDITION", "SYNDROME", "PATHOLOGY", "ADVERSE_EVENT"}
 
 
 class PathNode(BaseModel):
@@ -32,18 +51,30 @@ class DiscoveredPath(BaseModel):
     nodes: list[PathNode]
     hops: list[Hop]
     sources: list[str]  # every source contributing an edge
+    # What the chain suggests the first entity does to the last: the product
+    # of the hop signs; None when any hop's direction of effect is unknown.
+    effect: Literal["increase", "decrease"] | None = None
+    effect_label: str | None = None  # "may alleviate", "may worsen", "may increase"...
 
     def describe(self) -> str:
         out = self.nodes[0].name
         for hop, node in zip(self.hops, self.nodes[1:]):
-            out += f" <-{hop.predicate}- {node.name}" if hop.reversed else f" -{hop.predicate}-> {node.name}"
-        return out
+            out += f" <-{hop.label()}- {node.name}" if hop.reversed else f" -{hop.label()}-> {node.name}"
+        return out + (f"  => {self.effect_label}" if self.effect_label else "")
 
 
 class PathOptions(BaseModel):
     max_hops: int = Field(2, ge=2, le=5)
     undirected: bool = False  # also walk edges against their direction
     minimal: bool = True  # drop paths that only extend a shorter cross-source path
+    # Walked both ways even in a directed search: "A ASSOCIATED_WITH B" says
+    # nothing about direction.
+    symmetric_predicates: list[str] = Field(
+        default_factory=lambda: [
+            "ASSOCIATED_WITH", "CORRELATED_WITH", "INTERACTS_WITH", "RELATED_TO", "LINKED_TO",
+            "COOCCURS_WITH", "COEXPRESSED_WITH", "SIMILAR_TO", "BINDS", "BINDS_TO",
+        ]
+    )
     start_types: list[str] | None = None  # e.g. [CHEMICAL]
     end_types: list[str] | None = None  # e.g. [DISEASE]
     limit: int | None = Field(1000, gt=0)
@@ -70,10 +101,11 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
     ends = {t.upper() for t in opts.end_types} if opts.end_types else None
 
     # node key -> [(edge, next node key, reversed)]
+    symmetric = {p.upper() for p in opts.symmetric_predicates}
     adjacency: dict[str, list[tuple[Edge, str, bool]]] = defaultdict(list)
     for edge in graph.edges.values():
         adjacency[edge.subject].append((edge, edge.object, False))
-        if opts.undirected:
+        if opts.undirected or edge.predicate in symmetric:
             adjacency[edge.object].append((edge, edge.subject, True))
 
     found: list[tuple[list[str], list[tuple[Edge, bool]]]] = []
@@ -88,9 +120,9 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
                 if (not starts or graph.nodes[nodes[0]].type in starts) and (
                     not ends or graph.nodes[nodes[-1]].type in ends
                 ):
-                    key = tuple((e.subject, e.predicate, e.object) for e in edges)
-                    if opts.undirected:
-                        key = min(key, key[::-1])
+                    key = tuple((e.subject, e.predicate, e.object, e.subject_qualifier, e.object_qualifier) for e in edges)
+                    if opts.undirected or all(e.predicate in symmetric for e in edges):
+                        key = min(key, key[::-1])  # the same path walked backwards
                     if key not in seen:
                         seen.add(key)
                         found.append((list(nodes), list(steps)))
@@ -125,6 +157,9 @@ def _to_path(graph: SourceGraph, nodes: list[str], steps: list[tuple[Edge, bool]
             subject=graph.nodes[e.subject].name,
             predicate=e.predicate,
             object=graph.nodes[e.object].name,
+            subject_qualifier=e.subject_qualifier,
+            object_qualifier=e.object_qualifier,
+            sign=e.sign,
             reversed=rev,
             sources=list(e.sources),
             evidence=list(e.evidence),
@@ -132,4 +167,24 @@ def _to_path(graph: SourceGraph, nodes: list[str], steps: list[tuple[Edge, bool]
         for e, rev in steps
     ]
     sources = list(dict.fromkeys(s for e, _ in steps for s in e.sources))
-    return DiscoveredPath(nodes=[_node(graph.nodes[k]) for k in nodes], hops=hops, sources=sources)
+    path_nodes = [_node(graph.nodes[k]) for k in nodes]
+    effect, label = path_effect(hops, path_nodes[-1].type)
+    return DiscoveredPath(nodes=path_nodes, hops=hops, sources=sources, effect=effect, effect_label=label)
+
+
+def path_effect(hops: list[Hop], end_type: str) -> tuple[str | None, str | None]:
+    """Multiply the hop signs: fish oil REDUCES (-) blood viscosity, high
+    viscosity WORSENS (+) Raynaud's -> decrease -> "may alleviate".
+
+    A hop walked backwards keeps its sign: its predicate is symmetric or the
+    search is undirected, so the sign is a correlation either way.
+    """
+    sign = 1
+    for h in hops:
+        if h.sign is None:
+            return None, None
+        sign *= h.sign
+    effect = "increase" if sign > 0 else "decrease"
+    if end_type.upper() in CONDITION_TYPES:
+        return effect, "may worsen" if sign > 0 else "may alleviate"
+    return effect, f"may {effect}"
