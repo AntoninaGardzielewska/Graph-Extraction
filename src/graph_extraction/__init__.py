@@ -8,6 +8,7 @@ from .llm_clients import anthropic as _anthropic  # noqa: F401
 from .llm_clients import ollama as _ollama  # noqa: F401
 from .ontologies import obo as _obo  # noqa: F401
 from .stages.chunker import simple as _chunkers  # noqa: F401
+from .stages.chunker import semantic as _semantic_chunker  # noqa: F401
 from .stages.extractor import llm as _llm_extractor  # noqa: F401
 from .stages.linker import embedding as _embedding_linker  # noqa: F401
 from .stages.linker import simple as _linkers  # noqa: F401

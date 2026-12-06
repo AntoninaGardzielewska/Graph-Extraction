@@ -239,6 +239,7 @@ The sink writes its file when the `with` block exits.
 |---|---|---|
 | chunker | `none` | none |
 | chunker | `paragraphs` | `max_chars` |
+| chunker | `semantic` | `embedder`, `breakpoint_std`, `breakpoint_percentile`, `threshold`, `window`, `max_chars`, `min_chars` |
 | extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens` |
 | linker | `none` | none |
 | linker | `embedding` | `embedder`, `threshold`, `name_weight`, `same_type`, `context_window`, `max_context_chars` |
@@ -249,6 +250,34 @@ The sink writes its file when the `with` block exits.
 | sink | `networkx` | `path` |
 | sink | `jsonl` | `path` (stdout if omitted) |
 | sink | `memory` | none; `run()` returns one merged `Extraction` |
+
+## Semantic chunking
+
+`chunker: semantic` splits where the topic changes instead of at a fixed size,
+so related sentences reach the extractor together (fewer relations lost at a
+chunk boundary). It needs the `embeddings` extra.
+
+```yaml
+chunker:
+  name: semantic
+  embedder: sentence_transformers   # a general model; default all-MiniLM-L6-v2
+  breakpoint_std: 1.0               # split where a shift is > mean + 1 std of this text's shifts
+  # breakpoint_percentile: 90       # or: split at the top 10% of shifts
+  # threshold: 0.1                  # or: split wherever similarity drops below this (model-dependent)
+  window: 1                         # sentences per side in each compared block, beyond the adjacent one
+  max_chars: 4000                   # hard limit; longer chunks are cut at their biggest shift
+  min_chars: 100                    # shorter chunks (fragments) merge into the more similar neighbour
+```
+
+Every sentence is embedded once. At each gap between sentences, the mean
+embedding of the block before it is compared with the block after it (as in
+TextTiling); a large cosine distance means a topic shift. The default rule
+splits at shifts that are unusually large for that document, so it finds as
+many boundaries as the text has topics. The percentile rule always splits a
+fixed share of gaps, which can miss boundaries in short texts. `threshold`
+uses the same cut-off for every text, but similarity values depend on the
+model (all-MiniLM-L6-v2 gives unrelated sentences similarities around 0–0.1
+and related ones 0.4–0.6).
 
 ## Entity linking
 
