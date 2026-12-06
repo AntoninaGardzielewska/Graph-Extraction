@@ -60,6 +60,9 @@ class EmbeddingLinker(Linker):
             default).
     """
 
+    requires = ("numpy", "sentence_transformers")  # the default embedder
+    extra = "embeddings"
+
     def __init__(
         self,
         embedder: Embedder | Spec | None = None,

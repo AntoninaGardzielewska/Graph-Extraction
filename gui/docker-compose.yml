@@ -3,6 +3,9 @@ services:
     build:
       context: ..
       dockerfile: gui/backend/Dockerfile
+      args:
+        # Optional pipeline blocks: GUI_EXTRAS="embeddings ontologies" docker compose up --build
+        EXTRAS: ${GUI_EXTRAS:-}
     env_file:
       - path: ../.env          # ANTHROPIC_API_KEY=sk-ant-...
         required: false

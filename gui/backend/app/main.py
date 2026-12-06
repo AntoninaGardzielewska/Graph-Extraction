@@ -1,7 +1,7 @@
 import os
 import time
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.concurrency import run_in_threadpool
@@ -12,12 +12,15 @@ from pydantic import BaseModel, Field, model_validator
 import graph_extraction.llm_clients.anthropic  # noqa: F401
 import graph_extraction.llm_clients.ollama  # noqa: F401
 import graph_extraction.stages.extractor.llm  # noqa: F401
+from graph_extraction.core.pipeline import Pipeline
 from graph_extraction.core.registry import REGISTER, build
 from graph_extraction.core.types import Extraction
 from graph_extraction.discovery import DiscoveredPath, discover
-from graph_extraction.tracking import ExperimentTracker
+from graph_extraction.tracking import ExperimentTracker, pipeline_tracking_params
 
 from . import json_sink  # noqa: F401  (registers the "json" sink)
+from . import pipeline as P
+from .json_sink import JSONGraphSink
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -53,6 +56,11 @@ MODEL_CATALOG = ModelCatalog.model_validate_json(
     Path(__file__).with_name("models.json").read_text(encoding="utf-8")
 )
 MODELS_BY_ID = {model.id: model for model in MODEL_CATALOG.models}
+# Server-side LLM options per provider (e.g. Ollama's base_url), for pipelines
+# built in the browser, which may not set them.
+PROVIDER_OPTIONS: dict[str, dict] = {}
+for _m in MODEL_CATALOG.models:
+    PROVIDER_OPTIONS.setdefault(_m.provider, dict(_m.provider_options))
 
 
 app = FastAPI(title="Graph-Extraction GUI")
@@ -68,6 +76,8 @@ class ExtractRequest(BaseModel):
     text: str = Field(min_length=1, max_length=200_000)
     model: str | None = None
     effort: Effort | None = None
+    # A pipeline from the editor; when set, model and effort are ignored.
+    pipeline: dict[str, Any] | None = None
 
 
 class ExtractResponse(BaseModel):
@@ -85,7 +95,7 @@ def config():
     return {
         "default_model": MODEL_CATALOG.default_model,
         "models": [
-            model.model_dump(include={"id", "label", "provider", "efforts"})
+            model.model_dump(include={"id", "label", "provider", "model", "efforts"})
             for model in MODEL_CATALOG.models
         ],
         "efforts": sorted(
@@ -147,11 +157,68 @@ def _llm_options(model_option: ModelOption, effort: str | None) -> dict:
     return llm_options
 
 
+# -- pipeline editor ------------------------------------------------------
+
+
+class CheckRequest(BaseModel):
+    pipeline: dict[str, Any]
+
+
+@app.get("/api/pipeline/catalog")
+def pipeline_catalog():
+    default = MODELS_BY_ID[MODEL_CATALOG.default_model]
+    return {
+        "stages": P.stages(),
+        "blocks": [b.model_dump() for b in P.gui_catalog()],
+        "ideas": P.IDEAS,
+        "default_pipeline": P.default_pipeline(default.provider, default.model),
+        "models": config()["models"],
+    }
+
+
+@app.post("/api/pipeline/check")
+def pipeline_check(req: CheckRequest):
+    """Problems with a pipeline (without building it) and its YAML config."""
+    return {"errors": P.problems(req.pipeline), "yaml": P.to_yaml(P.expand(req.pipeline))}
+
+
+def _checked(pipeline: dict[str, Any]) -> dict[str, Any]:
+    """A pipeline from the browser, checked and ready to run."""
+    errors = P.problems(pipeline)
+    if errors:
+        raise HTTPException(400, "Invalid pipeline: " + "; ".join(f"{e['path']}: {e['message']}" for e in errors))
+    return P.runnable(pipeline, PROVIDER_OPTIONS)
+
+
+def _run_pipeline(text: str, config: dict[str, Any]) -> ExtractResponse:
+    tracker = ExperimentTracker()
+    started = time.perf_counter()
+    with tracker.run("gui-extraction"):
+        tracker.log_tags({"source": "gui"})
+        tracker.log_params({**pipeline_tracking_params(config), "input_characters": len(text)})
+        with Pipeline.from_config({**config, "sink": "memory"}) as pipeline:
+            extraction = pipeline.run(text)
+        response = ExtractResponse(extraction=extraction, graph=JSONGraphSink().write(extraction))
+        tracker.log_metrics(
+            {
+                "duration_seconds": time.perf_counter() - started,
+                "entity_count": len(extraction.entities),
+                "relation_count": len(extraction.relations),
+            }
+        )
+        return response
+
+
 @app.post("/api/extract", response_model=ExtractResponse)
 async def extract(req: ExtractRequest):
-    model_option = _model_option(req.model, req.effort)
     try:
+        if req.pipeline is not None:
+            config = _checked(req.pipeline)
+            return await run_in_threadpool(_run_pipeline, req.text, config)
+        model_option = _model_option(req.model, req.effort)
         return await run_in_threadpool(_run, req, model_option)
+    except HTTPException:
+        raise
     except Exception as e:  # surface API/auth/validation errors to the UI
         raise HTTPException(502, f"{type(e).__name__}: {e}") from e
 
@@ -167,6 +234,8 @@ class DiscoverRequest(BaseModel):
     effort: Effort | None = None
     max_hops: int = Field(2, ge=2, le=4)
     undirected: bool = False
+    # A pipeline from the editor; when set, model and effort are ignored.
+    pipeline: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def unique_names(self):
@@ -182,31 +251,31 @@ class DiscoverResponse(BaseModel):
     paths: list[DiscoveredPath]
 
 
-def _discover(req: DiscoverRequest, model_option: ModelOption) -> DiscoverResponse:
+def _model_pipeline(model_option: ModelOption, effort: str | None) -> dict[str, Any]:
+    """The pipeline used when a request names a model instead of a pipeline."""
+    return {
+        "chunker": {"name": "paragraphs"},
+        "extractor": {
+            "name": "llm",
+            "llm": {"name": model_option.provider, **_llm_options(model_option, effort)},
+        },
+    }
+
+
+def _discover(req: DiscoverRequest, config: dict[str, Any]) -> DiscoverResponse:
     tracker = ExperimentTracker()
     started = time.perf_counter()
     with tracker.run("gui-discovery"):
         tracker.log_tags({"source": "gui"})
         tracker.log_params(
             {
-                "model_id": model_option.id,
-                "provider": model_option.provider,
-                "model": model_option.model,
-                "effort": req.effort,
+                **pipeline_tracking_params(config),
                 "source_count": len(req.sources),
                 "input_characters": sum(len(s.text) for s in req.sources),
                 "max_hops": req.max_hops,
                 "undirected": req.undirected,
             }
         )
-        config = {
-            "chunker": {"name": "paragraphs"},
-            "extractor": {
-                "name": "llm",
-                "llm": {"name": model_option.provider, **_llm_options(model_option, req.effort)},
-            },
-            "sink": "memory",
-        }
         report = discover(
             config,
             {s.name.strip(): s.text for s in req.sources},
@@ -242,8 +311,11 @@ def _discover(req: DiscoverRequest, model_option: ModelOption) -> DiscoverRespon
 
 @app.post("/api/discover", response_model=DiscoverResponse)
 async def discover_paths(req: DiscoverRequest):
-    model_option = _model_option(req.model, req.effort)
+    if req.pipeline is not None:
+        config = _checked(req.pipeline)
+    else:
+        config = _model_pipeline(_model_option(req.model, req.effort), req.effort)
     try:
-        return await run_in_threadpool(_discover, req, model_option)
+        return await run_in_threadpool(_discover, req, {**config, "sink": "memory"})
     except Exception as e:  # surface API/auth/validation errors to the UI
         raise HTTPException(502, f"{type(e).__name__}: {e}") from e

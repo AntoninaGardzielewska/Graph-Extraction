@@ -1,6 +1,6 @@
 # Graph Extraction GUI
 
-An optional web UI for `graph-extraction`. Write text, press **▶ Extract**, and explore the resulting knowledge graph.
+An optional web UI for `graph-extraction`. Build a pipeline from blocks, write text, press **▶ Extract**, and explore the resulting knowledge graph.
 
 The GUI is an addon. It installs the package from the repo root as an ordinary dependency and never changes it. It adds its own `json` sink through the package's registry (`backend/app/json_sink.py`).
 
@@ -19,6 +19,14 @@ docker compose up --build
 ```
 
 Open http://localhost:8080. To use a different port, run `GUI_PORT=3000 docker compose up`.
+
+Blocks that need the package's optional extras (the semantic chunker, the
+embedding linker and its embedders, ontologies) are greyed out unless the image
+includes them. Build it with them (adds CPU-only PyTorch, about 1 GB):
+
+```bash
+GUI_EXTRAS="embeddings ontologies" docker compose up --build
+```
 
 ## Run locally for development
 
@@ -45,9 +53,38 @@ the defaults. To inspect GUI runs from the repository root, start:
 uv run mlflow ui --backend-store-uri sqlite:///gui/mlflow/mlflow.db --port 5001
 ```
 
+## Pipeline
+
+The **Pipeline** tab is where you set up what Extract and Discover run. It
+shows the pipeline as blocks, Text → Chunker → Extractor → Linker → Graph, and
+every block the package has, in a palette on the left.
+
+| Action | Result |
+|---|---|
+| Drag a block from the palette onto a slot | Use it there (only matching slots light up) |
+| Click a block in the palette | Put it in its usual slot (an LLM into the extractor, an ontology into the linker) |
+| Click a block in the pipeline | Edit its options on the right; descriptions come from the code |
+| ✕ on a block | Switch the stage off (chunker, linker), go back to the default (nested blocks), or remove it (ontologies) |
+| Copy / Download | The same pipeline as a YAML config for the CLI |
+| Reset | Back to the default pipeline |
+
+Blocks nest: the extractor holds its language model, the embedding linker its
+embedder and ontologies. Every change is checked by the backend without loading
+any model (unknown or missing options, blocks whose extra isn't installed,
+ontologies without a linker that takes them); problems are listed and Extract
+and Discover won't run until they're fixed. The pipeline is remembered in this
+browser.
+
+The palette shows what you have: **in use** marks blocks in the pipeline,
+**needs …** blocks whose extra isn't installed here. **Ideas** are blocks worth
+adding to the package (GLiNER-BioMed, an HGNC gene loader, an abbreviation
+resolver…), listed in `backend/app/ideas.json`. A block you add to the package
+appears in the palette by itself: its options are read from its constructor
+and the `Args:` section of its docstring.
+
 ## Available models
 
-The GUI's model menu is configured in `backend/app/models.json`. Each entry has
+The model suggestions in a language-model block come from `backend/app/models.json`. Each entry has
 a unique `id`, display `label`, registered `provider`, provider model ID, and
 optional `efforts` and `provider_options`. The `default_model` field selects
 the initial choice. The backend uses the selected entry to construct the
@@ -106,7 +143,9 @@ synonyms ("p53" / "TP53") stay separate; use the CLI with a linker for that
 gui/
 ├── docker-compose.yml
 ├── backend/            FastAPI + uv. Depends on graph-extraction[anthropic] via path ../..
-│   ├── app/main.py     /api/health, /api/config, /api/extract, /api/discover
+│   ├── app/main.py     /api/health, /api/config, /api/extract, /api/discover, /api/pipeline/*
+│   ├── app/pipeline.py the pipeline editor: blocks offered, checks, server-only options
+│   ├── app/ideas.json  blocks worth adding, shown in the palette
 │   └── app/json_sink.py  registers sink "json"
 └── frontend/           Vite + React + TypeScript + react-force-graph-2d, served by nginx
 ```
@@ -115,12 +154,22 @@ gui/
 
 `GET /api/config` returns the configured model choices and their supported
 efforts. `POST /api/extract`, body
-`{"text": "...", "model": "claude-haiku-5-5", "effort": "low" | null}`,
-returns the raw `Extraction` and the graph as `{nodes, links}`. `model` is a
-catalogue entry ID and may be omitted to use `default_model`.
+`{"text": "...", "pipeline": {...}}` or `{"text": "...", "model": "claude-haiku-5-5", "effort": "low" | null}`,
+returns the raw `Extraction` and the graph as `{nodes, links}`. A `pipeline`
+is a config as in the YAML files (`chunker`, `extractor`, `linker`,
+`ontologies`); without one, `model` (a catalogue entry ID, default
+`default_model`) runs a paragraphs → LLM pipeline. Options the server owns
+(`base_url`, `cache_dir`, client objects) and other sections (`sink`) are
+rejected with 400.
+
+`GET /api/pipeline/catalog` returns the stages, every block with its options
+(kind, default, description, nested stage) and whether it is available, the
+ideas, the default pipeline and the models. `POST /api/pipeline/check`, body
+`{"pipeline": {...}}`, returns `{"errors": [{"path", "message"}], "yaml": "..."}`
+without building anything.
 
 `POST /api/discover`, body `{"sources": [{"name": "A", "text": "..."}, ...],
-"model": ..., "effort": ..., "max_hops": 2, "undirected": false}` (2–10
+"pipeline": {...}, "max_hops": 2, "undirected": false}` (2–10
 sources, `max_hops` 2–4), returns the merged graph (`{nodes, links}`, each
 with its `sources`), the source names, and the cross-source `paths`, each with
 its hops and their evidence sentences.

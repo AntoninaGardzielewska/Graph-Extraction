@@ -19,7 +19,7 @@ export type GraphLink = {
 }
 export type GraphJSON = { nodes: GraphNode[]; links: GraphLink[] }
 
-export type ModelOption = { id: string; label: string; provider: string; efforts: string[] }
+export type ModelOption = { id: string; label: string; provider: string; model: string; efforts: string[] }
 export type Config = {
   default_model: string
   models: ModelOption[]
@@ -76,20 +76,61 @@ export type DiscoverOptions = { maxHops: number; undirected: boolean }
 
 export const discover = (
   sources: { name: string; text: string }[],
-  model: string,
-  effort: string | null,
+  pipeline: PipelineConfig,
   options: DiscoverOptions,
   signal?: AbortSignal,
 ) =>
   request<DiscoverResponse>('/api/discover', {
     method: 'POST',
-    body: JSON.stringify({ sources, model, effort, max_hops: options.maxHops, undirected: options.undirected }),
+    body: JSON.stringify({ sources, pipeline, max_hops: options.maxHops, undirected: options.undirected }),
     signal,
   })
 
-export const extract = (text: string, model: string, effort: string | null, signal?: AbortSignal) =>
+// -- pipeline editor ---------------------------------------------------
+
+/** A block spec, as in the YAML configs: {"name": "paragraphs", "max_chars": 4000}. */
+export type Spec = { name: string; [option: string]: unknown }
+export type PipelineConfig = { chunker?: Spec; extractor?: Spec; linker?: Spec; ontologies?: Spec[] }
+
+export type ParamInfo = {
+  name: string
+  kind: 'bool' | 'int' | 'float' | 'str' | 'choice' | 'list' | 'block' | 'blocks' | 'other'
+  required: boolean
+  default: unknown
+  nullable: boolean
+  choices: unknown[] | null
+  stage: string | null
+  description: string
+}
+export type BlockInfo = {
+  stage: string
+  name: string
+  summary: string
+  params: ParamInfo[]
+  requires: string[]
+  extra: string | null
+  available: boolean
+  ontologies: boolean
+}
+export type Idea = { stage: string; name: string; summary: string; why: string }
+export type Catalog = {
+  stages: { stage: string; description: string }[]
+  blocks: BlockInfo[]
+  ideas: Idea[]
+  default_pipeline: PipelineConfig
+  models: ModelOption[]
+}
+export type Problem = { path: string; message: string }
+export type CheckResult = { errors: Problem[]; yaml: string }
+
+export const getCatalog = () => request<Catalog>('/api/pipeline/catalog')
+
+export const checkPipeline = (pipeline: PipelineConfig, signal?: AbortSignal) =>
+  request<CheckResult>('/api/pipeline/check', { method: 'POST', body: JSON.stringify({ pipeline }), signal })
+
+export const extract = (text: string, pipeline: PipelineConfig, signal?: AbortSignal) =>
   request<ExtractResponse>('/api/extract', {
     method: 'POST',
-    body: JSON.stringify({ text, model, effort }),
+    body: JSON.stringify({ text, pipeline }),
     signal,
   })

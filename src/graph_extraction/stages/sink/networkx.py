@@ -29,6 +29,8 @@ class NetworkXSink(Sink):
     the format follows the extension (.graphml, .gexf, or .json node-link).
     """
 
+    requires = ("networkx",)
+
     def __init__(self, path: str | None = None):
         try:
             import networkx as nx

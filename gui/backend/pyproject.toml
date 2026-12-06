@@ -9,8 +9,20 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
 ]
 
+[project.optional-dependencies]
+# Optional pipeline blocks. Docker: GUI_EXTRAS="embeddings ontologies" docker compose up --build
+embeddings = ["graph-extraction[embeddings]", "torch"]
+ontologies = ["graph-extraction[ontologies]"]
+
 [tool.uv]
 package = false
 
 [tool.uv.sources]
 graph-extraction = { path = "../..", editable = true }
+# CPU-only PyTorch on Linux (the Docker image): the default wheels bundle CUDA (several GB).
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

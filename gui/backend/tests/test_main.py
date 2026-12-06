@@ -148,7 +148,8 @@ class DiscoverTests(unittest.TestCase):
 
         with patch.object(main, "ExperimentTracker", return_value=tracker):
             with patch.object(main, "discover", return_value=report) as discover:
-                response = main._discover(self.request(max_hops=3, undirected=True), main.MODELS_BY_ID[self.MODEL])
+                config = main._model_pipeline(main.MODELS_BY_ID[self.MODEL], None)
+                response = main._discover(self.request(max_hops=3, undirected=True), config)
 
         config, sources = discover.call_args.args
         self.assertEqual(config["extractor"]["llm"]["name"], "ollama")
@@ -196,3 +197,74 @@ class JSONSinkQualifierTests(unittest.TestCase):
                 {"source": "blood viscosity", "target": "Raynaud's", "predicate": "WORSENS"},
             ],
         )
+
+
+class PipelineEditorTests(unittest.TestCase):
+    GOOD = {
+        "chunker": {"name": "paragraphs", "max_chars": 2000},
+        "extractor": {"name": "llm", "llm": {"name": "ollama", "model": "qwen2.5:7b-instruct"}},
+        "linker": "none",
+    }
+
+    def test_catalog_lists_editor_stages_ideas_and_default(self):
+        data = main.pipeline_catalog()
+        stages = {b["stage"] for b in data["blocks"]}
+        self.assertEqual(stages, {"chunker", "extractor", "linker", "llm", "embedder", "ontology"})
+        names = {p["name"] for b in data["blocks"] for p in b["params"]}
+        self.assertFalse(names & main.P.SERVER_ONLY)  # never offered to the browser
+        linker = next(b for b in data["blocks"] if (b["stage"], b["name"]) == ("linker", "embedding"))
+        self.assertTrue(linker["ontologies"])
+        self.assertTrue(any(i["name"] == "gliner" for i in data["ideas"]))
+        self.assertEqual(main.P.problems(data["default_pipeline"]), [])
+
+    def test_check_returns_problems_and_yaml(self):
+        result = main.pipeline_check(main.CheckRequest(pipeline=self.GOOD))
+        self.assertEqual(result["errors"], [])
+        self.assertIn("max_chars: 2000", result["yaml"])
+        self.assertIn("name: none", result["yaml"])  # bare names expanded
+
+    def test_browser_may_not_set_server_options_or_other_sections(self):
+        bad = {
+            "extractor": {"name": "llm", "llm": {"name": "ollama", "base_url": "http://elsewhere"}},
+            "sink": {"name": "networkx", "path": "/tmp/x.graphml"},
+        }
+        paths = [e["path"] for e in main.P.problems(bad)]
+        self.assertIn("sink", paths)
+        self.assertIn("extractor.llm.base_url", paths)
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(main.extract(main.ExtractRequest(text="x", pipeline=bad)))
+        self.assertEqual(error.exception.status_code, 400)
+
+    def test_runnable_fills_in_server_options(self):
+        config = main.P.runnable({"extractor": {"name": "llm", "llm": "ollama"}}, main.PROVIDER_OPTIONS)
+        self.assertEqual(config["extractor"]["llm"]["base_url"], "http://localhost:11434")
+        with patch.dict("os.environ", {"OLLAMA_BASE_URL": "http://ollama:11434"}):
+            config = main.P.runnable({"extractor": {"name": "llm", "llm": {"name": "ollama"}}}, main.PROVIDER_OPTIONS)
+        self.assertEqual(config["extractor"]["llm"]["base_url"], "http://ollama:11434")
+
+    def test_extract_with_pipeline_runs_it(self):
+        request = main.ExtractRequest(text="example", pipeline=self.GOOD)
+        with patch.object(main, "run_in_threadpool", new_callable=AsyncMock) as run:
+            asyncio.run(main.extract(request))
+        func, text, config = run.await_args.args
+        self.assertIs(func, main._run_pipeline)
+        self.assertEqual(text, "example")
+        self.assertEqual(config["chunker"], {"name": "paragraphs", "max_chars": 2000})
+        self.assertEqual(config["extractor"]["llm"]["base_url"], "http://localhost:11434")
+
+    def test_run_pipeline_builds_the_whole_pipeline(self):
+        from graph_extraction.core.registry import register
+        from graph_extraction.core.types import Entity, Extraction
+        from graph_extraction.stages.extractor.base import Extractor
+
+        @register("extractor", "gui_test")
+        class Canned(Extractor):
+            def __call__(self, text):
+                return Extraction(entities=[Entity(name=text.split()[0], type="GENE")], relations=[])
+
+        tracker = Mock()
+        tracker.run.return_value = nullcontext(tracker)
+        with patch.object(main, "ExperimentTracker", return_value=tracker):
+            response = main._run_pipeline("INS one.\n\nCFTR two.", {"chunker": {"name": "paragraphs", "max_chars": 9}, "extractor": "gui_test"})
+        self.assertEqual({n["id"] for n in response.graph["nodes"]}, {"INS", "CFTR"})  # chunked in two
+        self.assertNotIn("INS one", repr(tracker.mock_calls))  # no text logged

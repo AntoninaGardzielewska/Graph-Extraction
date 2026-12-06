@@ -36,6 +36,9 @@ class OBOOntology(Ontology):
             equivalent names.
     """
 
+    requires = ("pronto",)
+    extra = "ontologies"
+
     def __init__(
         self,
         path: str,

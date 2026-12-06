@@ -532,6 +532,26 @@ class PrintSink(Sink):
 
 Import the module before you build the pipeline, then use `sink: print` in the config.
 
+Tools that build configs (the GUI's pipeline editor, `graph_extraction.core.catalog`)
+describe a block from its code: the constructor gives each option's type and
+default, the `Args:` section of the class docstring its description. A block
+that needs optional packages says so, so it can be shown as unavailable
+instead of failing at run time:
+
+```python
+@register("extractor", "gliner")
+class GLiNERExtractor(Extractor):
+    """Zero-shot NER with GLiNER-BioMed.
+
+    Args:
+        model: Hugging Face model name.
+        threshold: minimum entity score.
+    """
+
+    requires = ("gliner",)   # modules that must be importable
+    extra = "gliner"         # the package extra that installs them
+```
+
 ## Develop
 
 ```bash

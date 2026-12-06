@@ -1,0 +1,86 @@
+[
+  {
+    "stage": "chunker",
+    "name": "sentence_windows",
+    "summary": "Overlapping windows of sentences, so a relation stated across a chunk boundary is not lost.",
+    "why": "Paragraph and semantic chunks cut between sentences that may belong together."
+  },
+  {
+    "stage": "chunker",
+    "name": "sections",
+    "summary": "Split scientific articles by heading (Abstract, Results, Discussion) and skip Methods and References.",
+    "why": "Methods and reference lists produce many useless entities."
+  },
+  {
+    "stage": "extractor",
+    "name": "gliner",
+    "summary": "GLiNER-BioMed zero-shot named entity recognition, with no LLM and no API cost (entities only).",
+    "why": "A fast, local baseline to compare against the LLM in the thesis."
+  },
+  {
+    "stage": "extractor",
+    "name": "scispacy",
+    "summary": "scispaCy NER with built-in linking to UMLS, MeSH, GO or HPO.",
+    "why": "Entities come out already linked to concept IDs."
+  },
+  {
+    "stage": "extractor",
+    "name": "relation_model",
+    "summary": "A trained relation-extraction model (e.g. BioREx) applied to entity pairs found by an NER block.",
+    "why": "Relations without an LLM, comparable with PubTator."
+  },
+  {
+    "stage": "extractor",
+    "name": "self_consistency",
+    "summary": "Run the LLM extractor several times and keep only relations most runs agree on.",
+    "why": "Cuts hallucinated relations at the cost of more calls."
+  },
+  {
+    "stage": "linker",
+    "name": "abbreviations",
+    "summary": "Resolve abbreviations defined in the text (Schwartz-Hearst: \"cystic fibrosis (CF)\").",
+    "why": "\"CF\" and \"cystic fibrosis\" become one node without embeddings."
+  },
+  {
+    "stage": "linker",
+    "name": "llm_judge",
+    "summary": "Ask the LLM to decide ambiguous merges between the top embedding candidates.",
+    "why": "Fewer wrong merges near the threshold."
+  },
+  {
+    "stage": "llm",
+    "name": "openai_compatible",
+    "summary": "Any OpenAI-compatible endpoint: vLLM, LM Studio, OpenRouter.",
+    "why": "More open models to compare."
+  },
+  {
+    "stage": "embedder",
+    "name": "voyage",
+    "summary": "Hosted embeddings (e.g. Voyage AI), with no local model download.",
+    "why": "Linking in the GUI image without installing PyTorch."
+  },
+  {
+    "stage": "ontology",
+    "name": "hgnc",
+    "summary": "HGNC human gene symbols and synonyms from its TSV download.",
+    "why": "Gene names (\"p53\" / \"TP53\") link to HGNC IDs; HGNC is not in OBO format."
+  },
+  {
+    "stage": "ontology",
+    "name": "ols",
+    "summary": "Look concepts up in EBI's Ontology Lookup Service instead of downloading files.",
+    "why": "Any ontology with no setup, at the cost of network calls."
+  },
+  {
+    "stage": "ontology",
+    "name": "umls",
+    "summary": "UMLS Metathesaurus (MRCONSO / MRSTY) with a FAISS index for millions of names.",
+    "why": "One vocabulary covering genes, diseases and chemicals."
+  },
+  {
+    "stage": "sink",
+    "name": "neo4j",
+    "summary": "Write the graph to a Neo4j database.",
+    "why": "Query large graphs with Cypher."
+  }
+]

@@ -42,6 +42,7 @@ class LLMExtractor(Extractor):
             else is mapped to ``OTHER``.
         relation_types: if given, the model must use only these predicates;
             relations with other predicates are dropped.
+        max_tokens: longest reply the model may write; raise it for long chunks.
         split_qualifiers: also move states the model left in names or
             predicates ("High blood viscosity", ASSOCIATED_WITH_INCREASED) into
             the relation's qualifiers (the original name is kept as an alias),

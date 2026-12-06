@@ -25,7 +25,7 @@ embeddings = [
     "numpy>=2.4.6",
     "sentence-transformers>=6.3.0",
 ]
-all = ["graph-extraction[embeddings]"]
+all = ["graph-extraction[embeddings,ontologies]"]
 ontologies = [
     "pronto>=2.7.4",
 ]

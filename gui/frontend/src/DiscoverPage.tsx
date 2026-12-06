@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
-import { discover, type Config, type DiscoverResponse, type DiscoveredPath } from './api'
+import { discover, type Catalog, type CheckResult, type DiscoverResponse, type DiscoveredPath, type PipelineConfig } from './api'
 import GraphView from './GraphView'
 import ModeTabs, { type Mode } from './ModeTabs'
+import PipelineSummary from './PipelineSummary'
 import { assignCurvature, fromJSON, linkLabel, qualifierMark, sourceColor, typeColor, type Graph, type Link } from './graph'
 
 type Source = { name: string; text: string }
@@ -26,12 +27,17 @@ const EMPTY: Graph = { nodes: [], links: [] }
 const hopKey = (h: DiscoveredPath['hops'][number]) =>
   `${h.subject}|${h.predicate}|${h.object}|${h.subject_qualifier ?? ''}|${h.object_qualifier ?? ''}`
 
-type Props = { config: Config | null; backendError: string | null; onMode: (m: Mode) => void }
+type Props = {
+  pipeline: PipelineConfig | null
+  catalog: Catalog | null
+  check: CheckResult | null
+  ready: boolean
+  backendError: string | null
+  onMode: (m: Mode) => void
+}
 
-export default function DiscoverPage({ config, backendError, onMode }: Props) {
+export default function DiscoverPage({ pipeline, catalog, check, ready, backendError, onMode }: Props) {
   const [sources, setSources] = useState<Source[]>(SAMPLES)
-  const [model, setModel] = useState(config?.default_model ?? '')
-  const [effort, setEffort] = useState('')
   const [maxHops, setMaxHops] = useState(2)
   const [undirected, setUndirected] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -43,7 +49,6 @@ export default function DiscoverPage({ config, backendError, onMode }: Props) {
   const [fitSignal, setFitSignal] = useState(0)
   const abortRef = useRef<AbortController | null>(null)
 
-  const selectedModel = config?.models.find((o) => o.id === (model || config.default_model))
   const named = sources.map((s) => ({ name: s.name.trim(), text: s.text }))
   const names = named.map((s) => s.name)
   const problem =
@@ -56,18 +61,12 @@ export default function DiscoverPage({ config, backendError, onMode }: Props) {
           : null
 
   async function run() {
-    if (problem || !selectedModel || loading) return
+    if (problem || !pipeline || !ready || loading) return
     abortRef.current = new AbortController()
     setLoading(true)
     setError(null)
     try {
-      const res = await discover(
-        named.filter((s) => s.text.trim()),
-        selectedModel.id,
-        effort || null,
-        { maxHops, undirected },
-        abortRef.current.signal,
-      )
+      const res = await discover(named.filter((s) => s.text.trim()), pipeline, { maxHops, undirected }, abortRef.current.signal)
       setResult(res)
       setGraph(assignCurvature(fromJSON(res.graph)))
       setPicked(res.paths.length ? 0 : null)
@@ -137,22 +136,8 @@ export default function DiscoverPage({ config, backendError, onMode }: Props) {
           <button onClick={() => setSources((all) => [...all, { name: `Source ${all.length + 1}`, text: '' }])}>+ Add source</button>
         )}
 
+        <PipelineSummary pipeline={pipeline} catalog={catalog} check={check} onEdit={() => onMode('pipeline')} />
         <div className="row">
-          <label className="field grow">
-            <span>Model</span>
-            <select value={selectedModel?.id ?? ''} onChange={(e) => { setModel(e.target.value); setEffort('') }} disabled={!config}>
-              {config?.models.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
-          </label>
-          {selectedModel && selectedModel.efforts.length > 0 && (
-            <label className="field">
-              <span>Effort</span>
-              <select value={effort} onChange={(e) => setEffort(e.target.value)}>
-                <option value="">default</option>
-                {selectedModel.efforts.map((o) => <option key={o}>{o}</option>)}
-              </select>
-            </label>
-          )}
           <label className="field">
             <span>Max hops</span>
             <select value={maxHops} onChange={(e) => setMaxHops(+e.target.value)}>
@@ -166,7 +151,7 @@ export default function DiscoverPage({ config, backendError, onMode }: Props) {
         </label>
 
         <div className="row">
-          <button className="primary grow" onClick={run} disabled={loading || !!problem || !selectedModel}>
+          <button className="primary grow" onClick={run} disabled={loading || !!problem || !ready}>
             {loading ? <span className="spinner" /> : '▶'} {loading ? 'Extracting sources…' : 'Find paths'}
           </button>
           {loading && <button onClick={() => abortRef.current?.abort()}>Cancel</button>}

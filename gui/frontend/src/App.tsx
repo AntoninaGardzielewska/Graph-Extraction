@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { extract, getConfig, type Config, type Extraction } from './api'
+import { checkPipeline, extract, getCatalog, type Catalog, type CheckResult, type Extraction, type PipelineConfig } from './api'
 import DiscoverPage from './DiscoverPage'
 import GraphView from './GraphView'
 import ModeTabs, { type Mode } from './ModeTabs'
+import PipelinePage from './PipelinePage'
+import PipelineSummary from './PipelineSummary'
+import { loadPipeline, savePipeline } from './pipeline'
 import { assignCurvature, endId, fromJSON, mergeGraph, typeColor, type Graph } from './graph'
 
 const SAMPLE =
@@ -15,11 +18,13 @@ const EMPTY: Graph = { nodes: [], links: [] }
 
 export default function App() {
   const [mode, setMode] = useState<Mode>('extract')
-  const [config, setConfig] = useState<Config | null>(null)
+  const [catalog, setCatalog] = useState<Catalog | null>(null)
   const [backendError, setBackendError] = useState<string | null>(null)
+  // The pipeline every page runs, built in the Pipeline tab and remembered in this browser.
+  const [pipeline, setPipeline] = useState<PipelineConfig | null>(loadPipeline)
+  // The latest check result and the pipeline it was for (stale results are ignored).
+  const [checked, setChecked] = useState<{ key: string; result: CheckResult } | null>(null)
   const [text, setText] = useState(SAMPLE)
-  const [model, setModel] = useState('')
-  const [effort, setEffort] = useState('')
   const [append, setAppend] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -34,23 +39,44 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
-    getConfig()
+    getCatalog()
       .then((c) => {
-        setConfig(c)
-        setModel(c.default_model)
+        setCatalog(c)
+        setPipeline((p) => p ?? structuredClone(c.default_pipeline))
       })
       .catch((e) => setBackendError(String(e.message ?? e)))
   }, [])
 
-  const selectedModel = config?.models.find((option) => option.id === model)
+  // Remember the pipeline and ask the backend what's wrong with it (debounced).
+  useEffect(() => {
+    if (!pipeline) return
+    savePipeline(pipeline)
+    const key = JSON.stringify(pipeline)
+    const ctrl = new AbortController()
+    const t = setTimeout(() => {
+      checkPipeline(pipeline, ctrl.signal)
+        .then((result) => setChecked({ key, result }))
+        .catch((e) => {
+          if ((e as Error).name !== 'AbortError')
+            setChecked({ key, result: { errors: [{ path: '', message: String((e as Error).message) }], yaml: '' } })
+        })
+    }, 250)
+    return () => {
+      clearTimeout(t)
+      ctrl.abort()
+    }
+  }, [pipeline])
+
+  const check = checked && checked.key === JSON.stringify(pipeline) ? checked.result : null
+  const ready = !!pipeline && !!check && check.errors.length === 0
 
   async function run() {
-    if (!text.trim() || !selectedModel || loading) return
+    if (!text.trim() || !pipeline || !ready || loading) return
     abortRef.current = new AbortController()
     setLoading(true)
     setError(null)
     try {
-      const res = await extract(text, model, effort || null, abortRef.current.signal)
+      const res = await extract(text, pipeline, abortRef.current.signal)
       setLast(res.extraction)
       setGraph((g) => assignCurvature(append ? mergeGraph(g, res.graph) : fromJSON(res.graph)))
       if (!append) setSelected(null)
@@ -92,7 +118,28 @@ export default function App() {
     URL.revokeObjectURL(url)
   }
 
-  if (mode === 'discover') return <DiscoverPage config={config} backendError={backendError} onMode={setMode} />
+  if (mode === 'pipeline')
+    return (
+      <PipelinePage
+        catalog={catalog}
+        pipeline={pipeline ?? {}}
+        onChange={setPipeline}
+        check={check}
+        backendError={backendError}
+        onMode={setMode}
+      />
+    )
+  if (mode === 'discover')
+    return (
+      <DiscoverPage
+        pipeline={pipeline}
+        catalog={catalog}
+        check={check}
+        ready={ready}
+        backendError={backendError}
+        onMode={setMode}
+      />
+    )
 
   return (
     <div className="app">
@@ -117,32 +164,7 @@ export default function App() {
           />
         </label>
 
-        <div className="row">
-          <label className="field grow">
-            <span>Model</span>
-            <select
-              value={model}
-              onChange={(e) => {
-                setModel(e.target.value)
-                setEffort('')
-              }}
-              disabled={!config}
-            >
-              {config?.models.map((option) => (
-                <option key={option.id} value={option.id}>{option.label}</option>
-              ))}
-            </select>
-          </label>
-          {selectedModel && selectedModel.efforts.length > 0 && (
-            <label className="field">
-              <span>Effort</span>
-              <select value={effort} onChange={(e) => setEffort(e.target.value)}>
-                <option value="">default</option>
-                {selectedModel.efforts.map((option) => <option key={option}>{option}</option>)}
-              </select>
-            </label>
-          )}
-        </div>
+        <PipelineSummary pipeline={pipeline} catalog={catalog} check={check} onEdit={() => setMode('pipeline')} />
 
         <label className="check">
           <input type="checkbox" checked={append} onChange={(e) => setAppend(e.target.checked)} />
@@ -150,7 +172,7 @@ export default function App() {
         </label>
 
         <div className="row">
-          <button className="primary grow" onClick={run} disabled={loading || !selectedModel || !text.trim()}>
+          <button className="primary grow" onClick={run} disabled={loading || !ready || !text.trim()}>
             {loading ? <span className="spinner" /> : '▶'} {loading ? 'Extracting…' : 'Extract'}
           </button>
           {loading && <button onClick={() => abortRef.current?.abort()}>Cancel</button>}

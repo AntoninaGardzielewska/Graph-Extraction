@@ -12,7 +12,9 @@ COPY src ./src
 
 # The backend addon.
 COPY gui/backend/pyproject.toml gui/backend/uv.lock ./gui/backend/
-RUN uv sync --project gui/backend --frozen --no-dev
+# Optional pipeline blocks, e.g. EXTRAS="embeddings ontologies" (PyTorch CPU, ~1 GB).
+ARG EXTRAS=""
+RUN uv sync --project gui/backend --frozen --no-dev $(for e in $EXTRAS; do printf -- '--extra %s ' "$e"; done)
 COPY gui/backend/app ./gui/backend/app
 
 WORKDIR /repo/gui/backend
