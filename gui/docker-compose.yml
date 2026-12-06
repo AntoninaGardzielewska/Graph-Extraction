@@ -11,6 +11,8 @@ services:
       MLFLOW_ENABLED: ${MLFLOW_ENABLED:-true}
       MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-sqlite:////mlflow/mlflow.db}
       MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME:-graph-extraction-gui}
+      # The image has no git, so MLflow can't record a commit; don't warn about it on every run.
+      GIT_PYTHON_REFRESH: quiet
     volumes:
       - ./mlflow:/mlflow
     healthcheck:
