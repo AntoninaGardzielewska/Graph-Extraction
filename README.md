@@ -287,6 +287,33 @@ A gold set is a directory with `texts/<id>.txt`, `gold/<id>.json` (an
 `Extraction`) and optionally `manifest.json` (a list of `{"id", "split", ...}`),
 like `data/textbook/`, `data/cdr/`, `data/processbank/` or `data/redocred/`.
 
+### Gold sets
+
+The gold sets are not in git. Each script below downloads the original corpus and
+writes it to `data/<set>/`, with a README giving its conversion rules:
+
+```bash
+uv run python scripts/convert_bioredirect.py
+uv run python scripts/convert_dimbre.py
+uv run python scripts/convert_pathwaycuration.py
+uv run python scripts/convert_processbank.py
+uv run python scripts/convert_regulatome.py
+```
+
+| Set | Documents | Source | Licence |
+|---|---|---|---|
+| `bioredirect` | 1,000 | [Lai et al. 2025](https://doi.org/10.1093/bioinformatics/btaf226) | Public domain |
+| `dimbre` | 195 | [Hong et al. 2025](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12089768/) | None stated: research use |
+| `pathwaycuration` | 350 | [Pyysalo et al. 2015](https://doi.org/10.1186/1471-2105-16-S10-S2) | CC BY-SA 3.0 |
+| `processbank` | 200 | [Berant et al. 2014](https://aclanthology.org/D14-1159/) | Research use (textbook texts) |
+| `regulatome` | 2,521 | [Nastou et al. 2024](https://doi.org/10.1093/database/baae095) | CC BY 4.0 |
+
+Each set has a config in `resources/configs/<set>.yaml` with its entity types and predicates:
+
+```bash
+graph-extraction eval resources/configs/bioredirect.yaml
+```
+
 ```bash
 graph-extraction eval config.yaml                        # all documents
 graph-extraction eval config.yaml -d bio2e-16-2-trp-operon -o out/trp.json -v
