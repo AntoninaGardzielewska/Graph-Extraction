@@ -20,13 +20,19 @@ docker compose up --build
 
 Open http://localhost:8080. To use a different port, run `GUI_PORT=3000 docker compose up`.
 
-Blocks that need the package's optional extras (the semantic chunker, the
-embedding linker and its embedders, ontologies) are greyed out unless the image
-includes them. Build it with them (adds CPU-only PyTorch, about 1 GB):
+The image includes the package's optional extras, so every block works: the
+semantic chunker, the embedding linker and its embedders, and ontologies (this
+adds CPU-only PyTorch, about 1 GB). For a smaller image without them, where
+those blocks are greyed out:
 
 ```bash
-GUI_EXTRAS="embeddings ontologies" docker compose up --build
+GUI_EXTRAS= docker compose up --build
 ```
+
+Downloaded embedding models and ontology embeddings are kept in `gui/cache/`,
+so they are fetched or computed once, not on every restart. The repo's `data/`
+folder is mounted read-only at `/data`: in an ontology block, use paths like
+`/data/ontologies/mondo.obo`.
 
 ## Run locally for development
 

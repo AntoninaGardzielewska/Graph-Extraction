@@ -19,3 +19,4 @@ data/
 artifacts/
 mlruns/
 gui/mlflow/
+gui/cache/

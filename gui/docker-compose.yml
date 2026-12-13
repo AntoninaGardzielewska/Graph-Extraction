@@ -4,8 +4,9 @@ services:
       context: ..
       dockerfile: gui/backend/Dockerfile
       args:
-        # Optional pipeline blocks: GUI_EXTRAS="embeddings ontologies" docker compose up --build
-        EXTRAS: ${GUI_EXTRAS:-}
+        # Optional pipeline blocks (embedding linker, semantic chunker, ontologies),
+        # installed by default. A smaller image without them: GUI_EXTRAS= docker compose up --build
+        EXTRAS: ${GUI_EXTRAS-embeddings ontologies}
     env_file:
       - path: ../.env          # ANTHROPIC_API_KEY=sk-ant-...
         required: false
@@ -18,6 +19,12 @@ services:
       GIT_PYTHON_REFRESH: quiet
     volumes:
       - ./mlflow:/mlflow
+      # Kept between containers: downloaded embedding models and ontology embeddings
+      # (embedding MONDO once takes minutes).
+      - ./cache/huggingface:/root/.cache/huggingface
+      - ./cache/graph_extraction:/root/.cache/graph_extraction
+      # The repo's data folder, read-only: ontology files as /data/ontologies/mondo.obo.
+      - ../data:/data:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s

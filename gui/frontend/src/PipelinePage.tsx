@@ -345,8 +345,9 @@ export default function PipelinePage({ catalog, pipeline, onChange, check, backe
             <p className="muted">{selBlock.summary}</p>
             {!selBlock.available && (
               <div className="error">
-                Needs the <b>{selBlock.extra}</b> extra, which this server doesn't have. With Docker:{' '}
-                <code>GUI_EXTRAS={selBlock.extra} docker compose up --build</code>
+                Needs the <b>{selBlock.extra}</b> extra, which this server doesn't have. The Docker image
+                includes it unless built with <code>GUI_EXTRAS=</code> empty: rebuild with{' '}
+                <code>docker compose up --build</code>.
               </div>
             )}
             {selBlock.params.filter((p) => p.kind !== 'block').length === 0 && <p className="muted">No options.</p>}
