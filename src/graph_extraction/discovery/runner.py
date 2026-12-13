@@ -32,13 +32,18 @@ class DiscoveryReport(BaseModel):
 
     def summary(self, max_paths: int = 20) -> str:
         g = self.graph
+        disputed = sum(1 for e in g.edges.values() if e.disputed)
         lines = [
-            f"{len(g.sources)} sources, {len(g.nodes)} entities, {len(g.edges)} relations",
+            f"{len(g.sources)} sources, {len(g.nodes)} entities, {len(g.edges)} relations"
+            + (f", {disputed} disputed" if disputed else ""),
+            *(f"  {p.name}: {p.summary()}" for p in g.profiles.values()),
             f"{len(self.paths)} cross-source paths (max {self.settings.max_hops} hops"
             f"{', undirected' if self.settings.undirected else ''})",
         ]
         for p in self.paths[:max_paths]:
-            lines.append(f"\n  {p.describe()}")
+            flags = " ⚠ contradicted by stronger evidence" if p.contradicted else " ⚠ disputed" if p.disputed else ""
+            strength = f"  (strength {p.strength:g})" if p.strength is not None else ""
+            lines.append(f"\n  {p.describe()}{strength}{flags}")
             for hop in p.hops:
                 lines.append(f"      {hop.subject} -{hop.label()}-> {hop.object}   [{', '.join(hop.sources)}]")
         if len(self.paths) > max_paths:
@@ -67,8 +72,9 @@ def build_graph(pipeline: Pipeline, sources: Mapping[str, str]) -> SourceGraph:
     across sources, and merge the results with provenance."""
     graph = SourceGraph()
     for name, text in sources.items():
-        log.info("Extracting source %s", name)
-        for chunk, ex in pipeline.extract(text):
+        log.info("Profiling and extracting source %s", name)
+        graph.add_source(pipeline.profile(name, text))
+        for chunk, ex in pipeline.extract(text, source=name):
             graph.add(name, chunk, ex)
     return graph
 
@@ -93,6 +99,7 @@ def discover(
         raise ValueError("Discovery needs at least two sources")
     with Pipeline.from_config({**cfg, "sink": "memory"}) as pipeline:
         graph = build_graph(pipeline, texts)
+    graph.analyze(s.min_source_score)
     report = DiscoveryReport(settings=s, graph=graph, paths=find_paths(graph, s))
     if s.output:
         report.write()

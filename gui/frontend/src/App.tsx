@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { checkPipeline, extract, getCatalog, type Catalog, type CheckResult, type Extraction, type PipelineConfig } from './api'
+import { checkPipeline, extract, getCatalog, type Catalog, type CheckResult, type Extraction, type PipelineConfig, type Source } from './api'
 import DiscoverPage from './DiscoverPage'
 import GraphView from './GraphView'
 import ModeTabs, { type Mode } from './ModeTabs'
 import PipelinePage from './PipelinePage'
 import PipelineSummary from './PipelineSummary'
+import SourcesPanel from './SourcesPanel'
 import { loadPipeline, savePipeline } from './pipeline'
 import { assignCurvature, endId, fromJSON, mergeGraph, typeColor, type Graph } from './graph'
 
@@ -30,6 +31,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const [graph, setGraph] = useState<Graph>(EMPTY)
   const [last, setLast] = useState<Extraction | null>(null)
+  // Sources behind the graph, with their study parameters (kept out of the graph itself).
+  const [sources, setSources] = useState<Source[]>([])
   const [selected, setSelected] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [showLinkLabels, setShowLinkLabels] = useState(true)
@@ -78,6 +81,7 @@ export default function App() {
     try {
       const res = await extract(text, pipeline, abortRef.current.signal)
       setLast(res.extraction)
+      setSources((known) => (append ? [...known.filter((s) => !res.sources.some((r) => r.name === s.name)), ...res.sources] : res.sources))
       setGraph((g) => assignCurvature(append ? mergeGraph(g, res.graph) : fromJSON(res.graph)))
       if (!append) setSelected(null)
       setTimeout(() => setFitSignal((n) => n + 1), 1200)
@@ -189,6 +193,8 @@ export default function App() {
               {last && <span className="muted"> (last run: {last.entities.length}/{last.relations.length})</span>}
             </div>
 
+            <SourcesPanel sources={sources} />
+
             <div className="legend">
               {types.map(([t, c]) => (
                 <span key={t} className="chip">
@@ -229,6 +235,7 @@ export default function App() {
                     setGraph(EMPTY)
                     setSelected(null)
                     setLast(null)
+                    setSources([])
                   }}
                 >
                   Clear

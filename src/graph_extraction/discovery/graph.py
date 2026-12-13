@@ -6,9 +6,11 @@ from collections.abc import Iterable
 
 from pydantic import BaseModel, Field, PrivateAttr
 
+from ..core.evidence import annotate
 from ..core.qualifiers import relation_sign
+from ..core.sources import Source
 from ..core.text import split_sentences
-from ..core.types import Entity, Extraction
+from ..core.types import Entity, Extraction, Relation
 from ..evaluation.scoring import normalize
 
 
@@ -35,6 +37,9 @@ class Edge(BaseModel):
     sign: int | None = None  # +1 more subject -> more object, -1 less, None unknown
     sources: list[str] = Field(default_factory=list)
     evidence: list[Evidence] = Field(default_factory=list)
+    strength: float | None = None  # summed scores of its sources (see analyze)
+    disputed: bool = False  # a source states the opposite effect
+    prevails: bool | None = None  # the stronger side of the dispute; None on a draw
 
 
 class SourceGraph(BaseModel):
@@ -47,6 +52,8 @@ class SourceGraph(BaseModel):
     """
 
     sources: list[str] = Field(default_factory=list)
+    # Each source's study parameters and score; never nodes of the graph.
+    profiles: dict[str, Source] = Field(default_factory=dict)
     nodes: dict[str, Node] = Field(default_factory=dict)
     edges: dict[str, Edge] = Field(default_factory=dict)  # "s|p|o|sq|oq" -> edge
 
@@ -90,6 +97,24 @@ class SourceGraph(BaseModel):
         if source not in node.sources:
             node.sources.append(source)
         return key
+
+    def add_source(self, source: Source) -> None:
+        """Record a source's study parameters (before or after its extractions)."""
+        if source.name not in self.sources:
+            self.sources.append(source.name)
+        self.profiles[source.name] = source
+
+    def analyze(self, min_source_score: float = 0.0) -> None:
+        """Set each edge's strength and disputes from the source scores.
+        Disputed edges both stay: nothing is removed."""
+        edges = list(self.edges.values())
+        relations = [
+            Relation(subject=e.subject, predicate=e.predicate, object=e.object,
+                     subject_qualifier=e.subject_qualifier, object_qualifier=e.object_qualifier, sources=e.sources)
+            for e in edges
+        ]
+        for e, r in zip(edges, annotate(relations, self.profiles, min_source_score)):
+            e.strength, e.disputed, e.prevails = r.strength, r.disputed, r.prevails
 
     def add(self, source: str, chunk: str, ex: Extraction) -> None:
         """Add one chunk's extraction, attributed to ``source``."""

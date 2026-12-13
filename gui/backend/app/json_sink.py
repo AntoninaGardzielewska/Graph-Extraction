@@ -23,16 +23,19 @@ class JSONGraphSink(Sink):
         self._nodes: dict[str, dict] = {}
         self._links: dict[tuple, dict] = {}
 
-    def _node(self, name: str, type_: str = "UNKNOWN") -> None:
+    def _node(self, name: str, type_: str = "UNKNOWN", sources: list[str] = ()) -> None:
         existing = self._nodes.get(name)
         if existing is None:
-            self._nodes[name] = {"id": name, "type": type_}
+            existing = self._nodes[name] = {"id": name, "type": type_}
         elif existing["type"] == "UNKNOWN" and type_ != "UNKNOWN":
             existing["type"] = type_
+        if sources:
+            known = existing.setdefault("sources", [])
+            known += [s for s in sources if s not in known]
 
     def write(self, ex: Extraction) -> dict:
         for ent in ex.entities:
-            self._node(ent.name, ent.type)
+            self._node(ent.name, ent.type, ent.sources)
         for rel in ex.relations:
             self._node(rel.subject)
             self._node(rel.object)
@@ -41,7 +44,16 @@ class JSONGraphSink(Sink):
                 link["subject_qualifier"] = rel.subject_qualifier
             if rel.object_qualifier:
                 link["object_qualifier"] = rel.object_qualifier
-            self._links.setdefault(rel.key(), link)
+            # Provenance and evidence, when the pipeline provided them.
+            for attr in ("strength", "prevails"):
+                if getattr(rel, attr) is not None:
+                    link[attr] = getattr(rel, attr)
+            if rel.disputed:
+                link["disputed"] = True
+            known = self._links.setdefault(rel.key(), link)
+            if rel.sources:
+                srcs = known.setdefault("sources", [])
+                srcs += [s for s in rel.sources if s not in srcs]
         return self.graph
 
     @property

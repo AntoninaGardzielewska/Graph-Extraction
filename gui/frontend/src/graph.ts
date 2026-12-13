@@ -4,7 +4,15 @@ import type { GraphJSON } from './api'
 export type Node = NodeObject<{ id: string; type: string; sources?: string[] }>
 export type Link = LinkObject<
   Node,
-  { predicate: string; sources?: string[]; subject_qualifier?: string | null; object_qualifier?: string | null }
+  {
+    predicate: string
+    sources?: string[]
+    subject_qualifier?: string | null
+    object_qualifier?: string | null
+    strength?: number
+    disputed?: boolean
+    prevails?: boolean
+  }
 >
 export type Graph = { nodes: Node[]; links: Link[] }
 

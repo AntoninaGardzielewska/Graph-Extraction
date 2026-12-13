@@ -1,10 +1,11 @@
 import type { BlockInfo, Catalog, PipelineConfig, Problem, Spec } from './api'
 
 /** Main pipeline stages, in order. Nested blocks (llm, embedder) sit inside them. */
-export const MAIN_STAGES = ['chunker', 'extractor', 'linker'] as const
-export const PALETTE_STAGES = ['chunker', 'extractor', 'linker', 'llm', 'embedder', 'ontology', 'sink'] as const
+export const MAIN_STAGES = ['profiler', 'chunker', 'extractor', 'linker'] as const
+export const PALETTE_STAGES = ['profiler', 'chunker', 'extractor', 'linker', 'llm', 'embedder', 'ontology', 'sink'] as const
 
 export const STAGE_LABEL: Record<string, string> = {
+  profiler: 'Source profiler',
   chunker: 'Chunker',
   extractor: 'Extractor',
   linker: 'Linker',
@@ -15,6 +16,7 @@ export const STAGE_LABEL: Record<string, string> = {
 }
 
 export const STAGE_COLOR: Record<string, string> = {
+  profiler: '#14b8a6',
   chunker: '#0ea5e9',
   extractor: '#6366f1',
   linker: '#10b981',
@@ -25,7 +27,7 @@ export const STAGE_COLOR: Record<string, string> = {
 }
 
 /** Stages that may be switched off (their "none" block). */
-export const OPTIONAL = new Set(['chunker', 'linker'])
+export const OPTIONAL = new Set(['profiler', 'chunker', 'linker'])
 
 // -- paths: "extractor", "extractor.llm", "ontologies[0]" (as in backend errors)
 

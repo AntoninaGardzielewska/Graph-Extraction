@@ -14,6 +14,8 @@ import graph_extraction.llm_clients.ollama  # noqa: F401
 import graph_extraction.stages.extractor.llm  # noqa: F401
 from graph_extraction.core.pipeline import Pipeline
 from graph_extraction.core.registry import REGISTER, build
+# A source's study parameters and score; main.Source below is a Discover input.
+from graph_extraction.core.sources import Source as SourceRecord
 from graph_extraction.core.types import Extraction
 from graph_extraction.discovery import DiscoveredPath, discover
 from graph_extraction.tracking import ExperimentTracker, pipeline_tracking_params
@@ -74,6 +76,7 @@ app.add_middleware(
 
 class ExtractRequest(BaseModel):
     text: str = Field(min_length=1, max_length=200_000)
+    source_name: str = Field("Text", min_length=1, max_length=200)  # the text's name as a source
     model: str | None = None
     effort: Effort | None = None
     # A pipeline from the editor; when set, model and effort are ignored.
@@ -83,6 +86,7 @@ class ExtractRequest(BaseModel):
 class ExtractResponse(BaseModel):
     extraction: Extraction
     graph: dict
+    sources: list[SourceRecord] = Field(default_factory=list)  # with study parameters and scores
 
 
 @app.get("/api/health")
@@ -190,15 +194,17 @@ def _checked(pipeline: dict[str, Any]) -> dict[str, Any]:
     return P.runnable(pipeline, PROVIDER_OPTIONS)
 
 
-def _run_pipeline(text: str, config: dict[str, Any]) -> ExtractResponse:
+def _run_pipeline(text: str, config: dict[str, Any], source_name: str = "Text") -> ExtractResponse:
     tracker = ExperimentTracker()
     started = time.perf_counter()
     with tracker.run("gui-extraction"):
         tracker.log_tags({"source": "gui"})
         tracker.log_params({**pipeline_tracking_params(config), "input_characters": len(text)})
         with Pipeline.from_config({**config, "sink": "memory"}) as pipeline:
-            extraction = pipeline.run(text)
-        response = ExtractResponse(extraction=extraction, graph=JSONGraphSink().write(extraction))
+            extraction = pipeline.run({source_name: text})
+        response = ExtractResponse(
+            extraction=extraction, graph=JSONGraphSink().write(extraction), sources=extraction.sources
+        )
         tracker.log_metrics(
             {
                 "duration_seconds": time.perf_counter() - started,
@@ -214,7 +220,7 @@ async def extract(req: ExtractRequest):
     try:
         if req.pipeline is not None:
             config = _checked(req.pipeline)
-            return await run_in_threadpool(_run_pipeline, req.text, config)
+            return await run_in_threadpool(_run_pipeline, req.text, config, req.source_name.strip())
         model_option = _model_option(req.model, req.effort)
         return await run_in_threadpool(_run, req, model_option)
     except HTTPException:
@@ -246,8 +252,9 @@ class DiscoverRequest(BaseModel):
 
 
 class DiscoverResponse(BaseModel):
-    graph: dict  # {"nodes": [{id, type, sources}], "links": [{source, target, predicate, sources}]}
+    graph: dict  # {"nodes": [{id, type, sources}], "links": [{source, target, predicate, sources, strength...}]}
     sources: list[str]
+    profiles: list[SourceRecord] = Field(default_factory=list)  # each source's study parameters and score
     paths: list[DiscoveredPath]
 
 
@@ -294,6 +301,9 @@ def _discover(req: DiscoverRequest, config: dict[str, Any]) -> DiscoverResponse:
                     "sources": e.sources,
                     **({"subject_qualifier": e.subject_qualifier} if e.subject_qualifier else {}),
                     **({"object_qualifier": e.object_qualifier} if e.object_qualifier else {}),
+                    **({"strength": e.strength} if e.strength is not None else {}),
+                    **({"disputed": True} if e.disputed else {}),
+                    **({"prevails": e.prevails} if e.prevails is not None else {}),
                 }
                 for e in g.edges.values()
             ],
@@ -306,7 +316,7 @@ def _discover(req: DiscoverRequest, config: dict[str, Any]) -> DiscoverResponse:
                 "path_count": len(report.paths),
             }
         )
-        return DiscoverResponse(graph=graph, sources=g.sources, paths=report.paths)
+        return DiscoverResponse(graph=graph, sources=g.sources, profiles=list(g.profiles.values()), paths=report.paths)
 
 
 @app.post("/api/discover", response_model=DiscoverResponse)

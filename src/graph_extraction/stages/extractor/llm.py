@@ -9,6 +9,7 @@ from ...core.qualifiers import (
     split_predicate,
 )
 from ...core.registry import Spec, build_spec, register
+from ...core.study_details import route
 from ...core.text import upper_snake
 from ...core.types import Entity, Extraction, Relation
 from ...llm_clients.base import LLMClient
@@ -34,6 +35,11 @@ Rules:
   oil reduces blood viscosity" has no qualifier (REDUCES already says it goes
   down), but "fish oil causes low platelet counts" has object_qualifier
   DECREASED.
+- Study details are recorded separately, so they are never entities or
+  relations: number of participants or animals, groups (patients, controls,
+  placebo group), design (randomised, double-blind, trial), duration, doses,
+  p-values and other statistics. "200 patients with Raynaud's disease received
+  fish oil" gives fish oil and Raynaud's disease, nothing about 200 or patients.
 - Use the active voice: "nifedipine TREATS Raynaud's disease", never
   "Raynaud's disease TREATED_BY nifedipine".
 - Extract only what the text states. Do not add outside knowledge.
@@ -59,6 +65,10 @@ class LLMExtractor(Extractor):
             and turn common passives around ("B CAUSED_BY A" -> "A CAUSES B").
         keep_names: names to never split, besides the built-in ones
             ("low back pain"...), e.g. ["high-grade glioma"].
+        drop_study_details: drop entities that describe the study rather
+            than its subject ("200 patients", "placebo group", "p < 0.05")
+            with their relations, and turn "patients with X" into X. Study
+            details belong in the source's parameters.
     """
 
     def __init__(
@@ -69,6 +79,7 @@ class LLMExtractor(Extractor):
         max_tokens: int = 16000,
         split_qualifiers: bool = True,
         keep_names: Sequence[str] = (),
+        drop_study_details: bool = True,
     ):
         self.llm = (
             llm
@@ -84,6 +95,7 @@ class LLMExtractor(Extractor):
         self.max_tokens = max_tokens
         self.split_qualifiers = split_qualifiers
         self.keep_names = frozenset(keep_names)
+        self.drop_study_details = drop_study_details
         self.system = SYSTEM.format(
             entity_scope=(
                 "only things of the allowed types below"
@@ -118,11 +130,17 @@ class LLMExtractor(Extractor):
         entities: dict[str, Entity] = {}
         # Name as the model wrote it -> (bare name, state found in the name).
         names: dict[str, tuple[str, str | None]] = {}
+        study_details: set[str] = set()
         for e in ex.entities:
             raw = e.name.strip()
             if not raw or raw in names:
                 continue
-            bare, state = split_name(raw, self.keep_names) if self.split_qualifiers else (raw, None)
+            kept = route(raw) if self.drop_study_details else raw
+            if kept is None:
+                log.info("Dropping study detail %r: it belongs in the source's parameters", raw)
+                study_details.add(raw)
+                continue
+            bare, state = split_name(kept, self.keep_names) if self.split_qualifiers else (kept, None)
             names[raw] = (bare, state)
             if bare in entities:
                 if raw != bare and raw not in entities[bare].aliases:
@@ -137,6 +155,9 @@ class LLMExtractor(Extractor):
         for r in ex.relations:
             subj, obj = r.subject.strip(), r.object.strip()
             pred = upper_snake(r.predicate)
+            if subj in study_details or obj in study_details:
+                log.info("Dropping relation about a study detail: %s -%s-> %s", subj, pred, obj)
+                continue
             if subj not in names or obj not in names:
                 log.warning("Dropping relation with unknown entity: %s -%s-> %s", subj, pred, obj)
                 continue

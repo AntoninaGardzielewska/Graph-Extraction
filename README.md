@@ -171,6 +171,10 @@ uv run mlflow ui --backend-store-uri sqlite:///artifacts/mlflow.db
 ## Config
 
 ```yaml
+profiler:                   # optional, default: llm with the extractor's model; "none" switches it off
+  name: llm
+  max_chars: 8000           # read the start of each source (abstract, methods)
+
 chunker:                    # optional, default: none
   name: paragraphs
   max_chars: 4000
@@ -237,6 +241,8 @@ The sink writes its file when the `with` block exits.
 
 | Stage | Name | Options |
 |---|---|---|
+| profiler | `llm` (default) | `llm`, `max_chars`, `weights`, `max_tokens` |
+| profiler | `none` | none |
 | chunker | `none` | none |
 | chunker | `paragraphs` | `max_chars` |
 | chunker | `semantic` | `embedder`, `breakpoint_std`, `breakpoint_percentile`, `threshold`, `window`, `max_chars`, `min_chars` |
@@ -298,13 +304,18 @@ discovery:
   start_types: null     # only paths starting at these entity types (CLI: --start-types)
   end_types: null       # only paths ending at these entity types (CLI: --end-types)
   limit: 1000           # most paths reported (CLI: -n)
+  min_source_score: 0   # leave out relations only sources scoring below this state
   output: null          # report path (CLI: -o)
 ```
 
 `minimal` keeps each path that joins sources once: in a -A-> b -A-> c -B-> d
--B-> e it reports b → c → d, not also a → b → c → d → e. Paths are sorted by
-length, then by how much evidence supports their weakest hop. The web GUI has
-a **Discover** tab for the same thing (gui/README.md).
+-B-> e it reports b → c → d, not also a → b → c → d → e. Each path's
+**strength** is that of its weakest hop (see [Sources and evidence](#sources-and-evidence)).
+A path through a disputed relation is flagged **disputed**; one through the
+weaker side of a dispute is still reported, flagged **contradicted by stronger
+evidence**, and listed last. Otherwise paths are sorted by length, then by
+strength. The web GUI has a **Discover** tab for the same thing
+(gui/README.md).
 
 **Effect.** Each path gets the direction of effect its chain suggests, from
 the signs of its hops (see [Qualifiers](#qualifiers)): fish oil REDUCES (−)
@@ -315,6 +326,68 @@ increase"; a hop with no known sign (PART_OF, ABNORMAL states, negations)
 leaves the effect empty. The effect is a hypothesis built from the sign of
 each claim, not a finding: dose, size of effect and other pathways can change
 it.
+
+## Sources and evidence
+
+Every input is a **source**: a file on the command line (named after the
+file), each text given to `discover`, or `{name: text}` passed to
+`Pipeline.run`. Before extraction, the **profiler** reads each source once and
+records its study parameters. They describe the study, not its subject, so
+they stay with the source and never become graph nodes:
+
+| Text says | Goes to |
+|---|---|
+| "Fish oil reduced blood viscosity" | the graph: fish oil -REDUCES-> blood viscosity |
+| "…in 240 patients with Raynaud's disease" | the source: sample size 240, population; the graph keeps Raynaud's disease |
+| "randomised, double-blind, placebo-controlled, 12 weeks" | the source only |
+| "p < 0.01", "95% CI" | the source's extras, never nodes |
+
+The extractor is told so, and drops what the model still emits: bare numbers,
+percentages, statistics, counts ("200 patients", "12 weeks"), study roles
+("patients", "placebo group", "the study"); "patients with X" becomes X
+(`drop_study_details: false` keeps them).
+
+**Parameters.** `design` (meta_analysis, systematic_review, rct, cohort,
+case_control, cross_sectional, case_series, case_report, animal, in_vitro,
+narrative_review, textbook, other), `sample_size`, `control_size`, `species`,
+`population`, `randomized`, `blinding`, `controlled`, `duration`, `year`, and
+for lab work `cell_line`, `replicates` and `dose`, plus free `extras`. Every
+value must come with a quote from the text: a value whose quote isn't in the
+text, or a number missing from its quote, is dropped and listed under the
+source's `rejected`. A source the model can't profile gets no parameters and
+a warning, not a failed run. The profiler costs one LLM call per source; set
+`profiler: none` to skip it (every source then weighs 1).
+
+**Score.** A source's weight is its design × a size factor × rigour bonuses,
+with the steps kept in `breakdown` ("rct 4 × n=240 ×2.19 × randomized ×1.2 ×
+double-blind ×1.2 × controlled ×1.1 = 13.9"):
+
+| Design | Weight | | Factor | Value |
+|---|---|---|---|---|
+| meta_analysis, systematic_review | 5 | | size | 1 + log10(n) / 2, at most 3 |
+| rct | 4 | | randomized | ×1.2 |
+| cohort | 3 | | double / single blind | ×1.2 / ×1.1 |
+| case_control | 2.5 | | controlled | ×1.1 |
+| cross_sectional | 2 | | | |
+| animal | 1.5 | | | |
+| case_series, case_report, in_vitro, narrative_review, textbook, other | 1 | | | |
+
+Change them with the profiler's `weights`, e.g. `{design: {rct: 5}, randomized: 1.3}`.
+
+**Strength and disputes.** A relation's `strength` is the summed score of the
+sources stating it, so independent confirmation adds up. Two relations
+between the same subject and object with opposite effects (REDUCES vs
+INCREASES, see [Qualifiers](#qualifiers)) are both kept and marked
+`disputed`; the side with more strength `prevails`, unless they are within
+20% of each other (a draw). Nothing is removed: a contradiction is
+information too.
+
+**Outputs.** Entities and relations list their `sources`. The NetworkX sink
+adds `sources` (joined with `|`), `strength`, and `disputed`/`prevails` where
+they apply to edges, and the source table (parameters, score, breakdown,
+rejected values) as the graph attribute `sources` (JSON). The memory sink's
+`Extraction` has `sources`; the JSONL sink writes `{"source": {...}}` lines
+before each source's extractions. The CLI prints each source's parameters.
 
 ## Qualifiers
 

@@ -162,7 +162,9 @@ export default function PipelinePage({ catalog, pipeline, onChange, check, backe
           card(path, stage)
         ) : (
           <button className="ghost-slot" onClick={(e) => { e.stopPropagation(); setHint(`Drag a ${STAGE_LABEL[stage].toLowerCase()} here, or click one in the palette.`) }}>
-            default · drop a {STAGE_LABEL[stage].toLowerCase()} here
+            {path === 'profiler.llm'
+              ? 'same model as the extractor · drop a language model to use another'
+              : `default · drop a ${STAGE_LABEL[stage].toLowerCase()} here`}
           </button>
         )}
       </div>

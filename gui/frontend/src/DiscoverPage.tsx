@@ -3,6 +3,7 @@ import { discover, type Catalog, type CheckResult, type DiscoverResponse, type D
 import GraphView from './GraphView'
 import ModeTabs, { type Mode } from './ModeTabs'
 import PipelineSummary from './PipelineSummary'
+import SourcesPanel from './SourcesPanel'
 import { assignCurvature, fromJSON, linkLabel, qualifierMark, sourceColor, typeColor, type Graph, type Link } from './graph'
 
 type Source = { name: string; text: string }
@@ -174,7 +175,10 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
                 </span>
               ))}
               <span className="chip"><i style={{ background: '#334155' }} />several</span>
+              <span className="chip dashed">disputed</span>
             </div>
+
+            <SourcesPanel sources={result.profiles ?? []} colorOf={(name) => sourceColor(order, name)} />
 
             {result.paths.length === 0 && (
               <div className="details muted">
@@ -195,6 +199,11 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
                         <span className="node"><i style={{ background: typeColor(n.type) }} />{n.name}</span>
                       </span>
                     ))}
+                    <span className="path-meta">
+                      {p.strength !== null && <span className="badge" title="Strength of the weakest hop (summed scores of its sources)">strength {p.strength.toFixed(1)}</span>}
+                      {p.contradicted && <span className="badge warn" title="A hop is the weaker side of a dispute">⚠ contradicted by stronger evidence</span>}
+                      {!p.contradicted && p.disputed && <span className="badge warn" title="A hop is disputed by another source">⚠ disputed</span>}
+                    </span>
                     {p.effect_label && (
                       <span className={`effect ${p.effect_label === 'may alleviate' ? 'good' : p.effect_label === 'may worsen' ? 'bad' : ''}`} title="Product of the signs of each hop; a hypothesis, not a finding">
                         {p.nodes[0].name} {p.effect_label} {p.nodes[p.nodes.length - 1].name}

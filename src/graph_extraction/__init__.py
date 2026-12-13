@@ -12,6 +12,8 @@ from .stages.chunker import semantic as _semantic_chunker  # noqa: F401
 from .stages.extractor import llm as _llm_extractor  # noqa: F401
 from .stages.linker import embedding as _embedding_linker  # noqa: F401
 from .stages.linker import simple as _linkers  # noqa: F401
+from .stages.profiler import llm as _llm_profiler  # noqa: F401
+from .stages.profiler import simple as _profilers  # noqa: F401
 from .stages.sink import jsonl as _jsonl  # noqa: F401
 from .stages.sink import memory as _memory  # noqa: F401
 from .stages.sink import networkx as _networkx  # noqa: F401

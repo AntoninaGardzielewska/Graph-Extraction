@@ -91,6 +91,9 @@ export default function GraphView({
     [focus, q, highlight],
   )
 
+  // Thicker for stronger evidence (summed source scores), on a log scale.
+  const baseWidth = (l: Link) => (l.strength === undefined ? 1 : Math.min(1 + Math.log2(1 + l.strength) * 0.8, 6))
+
   const radius = useCallback((n: Node) => 5 + Math.sqrt(degree.get(n.id) ?? 0) * 2.5, [degree])
 
   const drawNode = useCallback(
@@ -174,15 +177,27 @@ export default function GraphView({
           nodeCanvasObject={drawNode}
           nodePointerAreaPaint={paintPointer}
           linkColor={(l) =>
-            linkActive(l) ? (linkColorOf ? linkColorOf(l) : 'rgba(100,116,139,0.6)') : 'rgba(100,116,139,0.08)'
+            !linkActive(l)
+              ? 'rgba(100,116,139,0.08)'
+              : l.disputed && l.prevails === false
+                ? '#dc2626' // the weaker side of a dispute
+                : linkColorOf
+                  ? linkColorOf(l)
+                  : 'rgba(100,116,139,0.6)'
           }
-          linkWidth={(l) => (highlight && linkActive(l) ? 3 : focus && linkActive(l) ? 2 : 1)}
+          linkWidth={(l) => baseWidth(l) + (highlight && linkActive(l) ? 2 : focus && linkActive(l) ? 1 : 0)}
+          linkLineDash={(l) => (l.disputed ? [5, 3] : null)}
           linkCurvature={(l) => (l.curvature as number | undefined) ?? 0}
           linkDirectionalArrowLength={5}
           linkDirectionalArrowRelPos={0.92}
           linkLabel={(l) => {
             const q = (v?: string | null) => (v ? ` (${v.toLowerCase()})` : '')
-            return `${endId(l.source)}${q(l.subject_qualifier)} —${l.predicate}→ ${endId(l.target)}${q(l.object_qualifier)}`
+            const lines = [`${endId(l.source)}${q(l.subject_qualifier)} —${l.predicate}→ ${endId(l.target)}${q(l.object_qualifier)}`]
+            if (l.sources?.length) lines.push(`sources: ${l.sources.join(', ')}`)
+            if (l.strength !== undefined) lines.push(`strength ${l.strength.toFixed(1)}`)
+            if (l.disputed)
+              lines.push(l.prevails === true ? 'disputed: stronger side' : l.prevails === false ? 'disputed: weaker side' : 'disputed: a draw')
+            return lines.join('<br>')
           }}
           linkCanvasObjectMode={() => 'after'}
           linkCanvasObject={drawLinkLabel}

@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from graph_extraction.core.catalog import STAGE_INFO, Block, catalog, check
 
 # Stages the editor shows. The sink is fixed: the GUI draws the graph itself.
-PIPELINE_STAGES = ("chunker", "extractor", "linker")
+PIPELINE_STAGES = ("profiler", "chunker", "extractor", "linker")
 NESTED_STAGES = ("llm", "embedder", "ontology")
 TOP_LEVEL = {*PIPELINE_STAGES, "ontologies"}
 
@@ -50,6 +50,8 @@ def gui_catalog() -> list[GuiBlock]:
 
 def default_pipeline(provider: str, model: str) -> dict[str, Any]:
     return {
+        # Uses the extractor's language model unless it gets its own.
+        "profiler": {"name": "llm"},
         "chunker": {"name": "paragraphs"},
         "extractor": {"name": "llm", "llm": {"name": provider, "model": model}},
         "linker": {"name": "none"},

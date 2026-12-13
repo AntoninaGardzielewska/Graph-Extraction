@@ -21,13 +21,17 @@ from .tracking import ExperimentTracker, pipeline_tracking_params
 USER_ERRORS = (ConfigError, RegistryError, ImportError, OSError, ValueError)
 
 
-def _read_inputs(paths: list[str]) -> list[str]:
+def _read_inputs(paths: list[str]) -> dict[str, str]:
+    """Each input is a source, named after its file ("stdin" for piped text);
+    a full path is used when two files share a name."""
     if not paths or paths == ["-"]:
-        return [sys.stdin.read()]
-    return [
-        sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8")
-        for p in paths
-    ]
+        return {"stdin": sys.stdin.read()}
+    stems = [Path(p).stem for p in paths]
+    out = {}
+    for p, stem in zip(paths, stems):
+        name = "stdin" if p == "-" else stem if stems.count(stem) == 1 else p
+        out[name] = sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8")
+    return out
 
 
 def _logging(verbose: bool) -> None:
@@ -142,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
             {
                 **pipeline_tracking_params(config),
                 "input_count": len(texts),
-                "input_characters": sum(map(len, texts)),
+                "input_characters": sum(map(len, texts.values())),
             }
         )
         with pipeline:
@@ -166,10 +170,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # Summarise to stderr so stdout stays clean for sinks that write there.
     if hasattr(result, "number_of_nodes"):
+        disputed = sum(1 for *_, d in result.edges(data=True) if d.get("disputed"))
         print(
-            f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations",
+            f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations"
+            + (f", {disputed} disputed" if disputed else ""),
             file=sys.stderr,
         )
+    for source in pipeline.sink.source_table.values():
+        print(f"  source {source.name}: {source.summary()}", file=sys.stderr)
     return 0
 
 

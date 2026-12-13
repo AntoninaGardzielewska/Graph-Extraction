@@ -24,6 +24,7 @@ from .registry import REGISTER
 
 # Stages in pipeline order, with what the GUI should call them.
 STAGE_INFO = {
+    "profiler": "Reads each source once for its study parameters (design, sample size...)",
     "chunker": "Splits the text into pieces for the extractor",
     "extractor": "Finds entities and relations in each piece",
     "linker": "Decides which mentions are the same entity",
@@ -202,7 +203,7 @@ def check(config: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Problems with the stage specs of a pipeline config, as (path, message),
     without building anything (no models are loaded)."""
     errors: list[tuple[str, str]] = []
-    for stage in ("chunker", "extractor", "linker", "sink"):
+    for stage in ("profiler", "chunker", "extractor", "linker", "sink"):
         spec = config.get(stage)
         if spec is None:
             continue

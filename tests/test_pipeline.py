@@ -37,8 +37,11 @@ def test_jsonl(tmp_path):
         config(tmp_path, {"name": "jsonl", "path": str(path)})
     ) as p:
         p.run(["a", "b"])
-    lines = path.read_text().splitlines()
-    assert len(lines) == 2 and json.loads(lines[0])["entities"]
+    lines = [json.loads(line) for line in path.read_text().splitlines()]
+    # Each source first (with its study parameters), then its extractions.
+    assert [next(iter(line)) for line in lines] == ["source", "entities", "source", "entities"]
+    assert [lines[0]["source"]["name"], lines[2]["source"]["name"]] == ["text 1", "text 2"]
+    assert lines[1]["entities"][0]["sources"] == ["text 1"]
 
 
 def test_yaml_config_and_unknown_keys(tmp_path):

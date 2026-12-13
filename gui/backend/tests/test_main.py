@@ -209,7 +209,8 @@ class PipelineEditorTests(unittest.TestCase):
     def test_catalog_lists_editor_stages_ideas_and_default(self):
         data = main.pipeline_catalog()
         stages = {b["stage"] for b in data["blocks"]}
-        self.assertEqual(stages, {"chunker", "extractor", "linker", "llm", "embedder", "ontology"})
+        self.assertEqual(stages, {"profiler", "chunker", "extractor", "linker", "llm", "embedder", "ontology"})
+        self.assertEqual(data["default_pipeline"]["profiler"], {"name": "llm"})  # on by default
         names = {p["name"] for b in data["blocks"] for p in b["params"]}
         self.assertFalse(names & main.P.SERVER_ONLY)  # never offered to the browser
         linker = next(b for b in data["blocks"] if (b["stage"], b["name"]) == ("linker", "embedding"))
@@ -246,9 +247,9 @@ class PipelineEditorTests(unittest.TestCase):
         request = main.ExtractRequest(text="example", pipeline=self.GOOD)
         with patch.object(main, "run_in_threadpool", new_callable=AsyncMock) as run:
             asyncio.run(main.extract(request))
-        func, text, config = run.await_args.args
+        func, text, config, source_name = run.await_args.args
         self.assertIs(func, main._run_pipeline)
-        self.assertEqual(text, "example")
+        self.assertEqual((text, source_name), ("example", "Text"))
         self.assertEqual(config["chunker"], {"name": "paragraphs", "max_chars": 2000})
         self.assertEqual(config["extractor"]["llm"]["base_url"], "http://localhost:11434")
 
@@ -268,3 +269,46 @@ class PipelineEditorTests(unittest.TestCase):
             response = main._run_pipeline("INS one.\n\nCFTR two.", {"chunker": {"name": "paragraphs", "max_chars": 9}, "extractor": "gui_test"})
         self.assertEqual({n["id"] for n in response.graph["nodes"]}, {"INS", "CFTR"})  # chunked in two
         self.assertNotIn("INS one", repr(tracker.mock_calls))  # no text logged
+
+
+class SourceEvidenceTests(unittest.TestCase):
+    def test_discover_response_carries_profiles_and_evidence(self):
+        # Builds the real DiscoverResponse, so a clash between the package's
+        # Source and the request's Source model would fail here.
+        from graph_extraction.core.sources import Source as SourceRecord
+        from graph_extraction.core.types import Entity, Relation
+        from graph_extraction.discovery import DiscoveryConfig, DiscoveryReport, SourceGraph, find_paths
+
+        g = SourceGraph()
+        g.add_source(SourceRecord(name="A", score=12.0))
+        g.add_source(SourceRecord(name="B", score=1.0))
+        ents = [Entity(name="fish oil", type="CHEMICAL"), Entity(name="viscosity", type="PHENOTYPE")]
+        g.add("A", "", main.Extraction(entities=ents, relations=[Relation(subject="fish oil", predicate="REDUCES", object="viscosity")]))
+        g.add("B", "", main.Extraction(entities=ents, relations=[Relation(subject="fish oil", predicate="INCREASES", object="viscosity")]))
+        g.analyze()
+        report = DiscoveryReport(settings=DiscoveryConfig(), graph=g, paths=find_paths(g))
+        tracker = Mock()
+        tracker.run.return_value = nullcontext(tracker)
+        with patch.object(main, "ExperimentTracker", return_value=tracker), patch.object(main, "discover", return_value=report):
+            response = main._discover(
+                main.DiscoverRequest(sources=[{"name": "A", "text": "a"}, {"name": "B", "text": "b"}]), {"extractor": "llm"}
+            )
+        self.assertEqual([p.name for p in response.profiles], ["A", "B"])
+        links = {l["predicate"]: l for l in response.graph["links"]}
+        self.assertEqual((links["REDUCES"]["strength"], links["REDUCES"]["disputed"], links["REDUCES"]["prevails"]), (12.0, True, True))
+        self.assertEqual((links["INCREASES"]["disputed"], links["INCREASES"]["prevails"]), (True, False))  # kept
+
+    def test_json_sink_passes_provenance_through(self):
+        from graph_extraction.core.types import Entity, Relation
+
+        from app.json_sink import JSONGraphSink
+
+        graph = JSONGraphSink().write(main.Extraction(
+            entities=[Entity(name="a", type="X", sources=["S1"]), Entity(name="b", type="X", sources=["S1", "S2"])],
+            relations=[Relation(subject="a", predicate="R", object="b", sources=["S1", "S2"], strength=3.5, disputed=True, prevails=False)],
+        ))
+        self.assertEqual(graph["nodes"][1]["sources"], ["S1", "S2"])
+        self.assertEqual(
+            graph["links"][0],
+            {"source": "a", "target": "b", "predicate": "R", "strength": 3.5, "prevails": False, "disputed": True, "sources": ["S1", "S2"]},
+        )

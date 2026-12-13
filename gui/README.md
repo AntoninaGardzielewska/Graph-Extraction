@@ -67,6 +67,9 @@ Linker → Graph, and every block the package has, in a palette on the left.
 | ✕ on a block | Switch the stage off (chunker, linker), go back to the default (nested blocks), or remove it (ontologies) |
 | Reset pipeline | Back to the default pipeline |
 
+The **Source profiler** at the top reads each source once for its study
+parameters (design, sample size, blinding…); its language model is the
+extractor's unless you drop another one into it, and `none` switches it off.
 Blocks nest: the extractor holds its language model, the embedding linker its
 embedder and ontologies. Every change is checked by the backend without loading
 any model (unknown or missing options, blocks whose extra isn't installed,
@@ -126,7 +129,14 @@ sources repeat parts of them.
 | Click a path | Highlight it on the graph and show, for every hop, the source and sentence it came from |
 
 Relations are coloured by the source that states them (dark when several
-sources do). Arrows in labels show qualifiers: `↑WORSENS` means a *high*
+sources do), drawn thicker the stronger their evidence, and dashed when
+sources disagree; the weaker side of a disagreement is red, and stays in the
+graph. The **Sources** panel lists each source's study parameters (hover a
+value for the words it came from), its score with the breakdown, and values
+the profiler returned that the text doesn't back up. Path cards show the
+path's strength and a ⚠ flag when it relies on a disputed relation, or on the
+weaker side of one. Extract shows the same Sources panel; study details never
+become nodes. Arrows in labels show qualifiers: `↑WORSENS` means a *high*
 subject worsens the object (main README, "Qualifiers"). Each path shows the
 effect its chain suggests, e.g. **fish oil may alleviate Raynaud's disease**
 (green for alleviate, red for worsen); it is a hypothesis, not a finding.

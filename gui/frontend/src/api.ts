@@ -16,6 +16,35 @@ export type GraphLink = {
   sources?: string[]
   subject_qualifier?: string
   object_qualifier?: string
+  strength?: number
+  disputed?: boolean
+  prevails?: boolean
+}
+
+/** Study parameters of a source (never graph nodes). Values come with quotes from the text. */
+export type StudyProfile = {
+  design: string
+  sample_size: number | null
+  control_size: number | null
+  species: string | null
+  population: string | null
+  randomized: boolean | null
+  blinding: 'none' | 'single' | 'double' | null
+  controlled: boolean | null
+  duration: string | null
+  year: number | null
+  cell_line: string | null
+  replicates: number | null
+  dose: string | null
+  extras: { name: string; value: string; quote: string }[]
+  [quote: `${string}_quote`]: string | null
+}
+export type Source = {
+  name: string
+  profile: StudyProfile | null
+  score: number
+  breakdown: string[]
+  rejected: { field: string; value: unknown; reason: string }[]
 }
 export type GraphJSON = { nodes: GraphNode[]; links: GraphLink[] }
 
@@ -27,7 +56,7 @@ export type Config = {
   extractors: string[]
   sinks: string[]
 }
-export type ExtractResponse = { extraction: Extraction; graph: GraphJSON }
+export type ExtractResponse = { extraction: Extraction; graph: GraphJSON; sources: Source[] }
 
 const BASE = import.meta.env.VITE_API_URL ?? ''
 
@@ -62,6 +91,9 @@ export type Hop = {
   reversed: boolean
   sources: string[]
   evidence: Evidence[]
+  strength: number | null
+  disputed: boolean
+  prevails: boolean | null
 }
 export type PathNode = { name: string; type: string; id: string | null }
 export type DiscoveredPath = {
@@ -70,8 +102,11 @@ export type DiscoveredPath = {
   sources: string[]
   effect: 'increase' | 'decrease' | null
   effect_label: string | null
+  strength: number | null
+  disputed: boolean
+  contradicted: boolean
 }
-export type DiscoverResponse = { graph: GraphJSON; sources: string[]; paths: DiscoveredPath[] }
+export type DiscoverResponse = { graph: GraphJSON; sources: string[]; profiles: Source[]; paths: DiscoveredPath[] }
 export type DiscoverOptions = { maxHops: number; undirected: boolean }
 
 export const discover = (
@@ -90,7 +125,7 @@ export const discover = (
 
 /** A block spec, as in the YAML configs: {"name": "paragraphs", "max_chars": 4000}. */
 export type Spec = { name: string; [option: string]: unknown }
-export type PipelineConfig = { chunker?: Spec; extractor?: Spec; linker?: Spec; ontologies?: Spec[] }
+export type PipelineConfig = { profiler?: Spec; chunker?: Spec; extractor?: Spec; linker?: Spec; ontologies?: Spec[] }
 
 export type ParamInfo = {
   name: string

@@ -38,7 +38,7 @@ import yaml
 
 from .registry import ConfigError
 
-STAGES = ("chunker", "extractor", "linker", "sink")
+STAGES = ("profiler", "chunker", "extractor", "linker", "sink")
 # Optional settings sections, read by the runners rather than the pipeline.
 # "evaluation" is validated by the evaluation runner itself.
 PIPELINE_OPTIONS = ("tracking", "optimization")

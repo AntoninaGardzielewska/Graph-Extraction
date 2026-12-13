@@ -31,6 +31,9 @@ class Hop(BaseModel):
     reversed: bool = False  # walked against the arrow (undirected or symmetric)
     sources: list[str]
     evidence: list[Evidence]
+    strength: float | None = None
+    disputed: bool = False
+    prevails: bool | None = None
 
     def label(self) -> str:
         """Predicate with qualifiers: "↑WORSENS" = high subject worsens."""
@@ -55,6 +58,9 @@ class DiscoveredPath(BaseModel):
     # of the hop signs; None when any hop's direction of effect is unknown.
     effect: Literal["increase", "decrease"] | None = None
     effect_label: str | None = None  # "may alleviate", "may worsen", "may increase"...
+    strength: float | None = None  # of its weakest hop
+    disputed: bool = False  # a hop is disputed (and isn't the weaker side)
+    contradicted: bool = False  # a hop is the weaker side of a dispute
 
     def describe(self) -> str:
         out = self.nodes[0].name
@@ -78,6 +84,9 @@ class PathOptions(BaseModel):
     start_types: list[str] | None = None  # e.g. [CHEMICAL]
     end_types: list[str] | None = None  # e.g. [DISEASE]
     limit: int | None = Field(1000, gt=0)
+    # Ignore sources scoring below this when weighing relations; relations
+    # only such sources state are left out of paths (they stay in the graph).
+    min_source_score: float = Field(0.0, ge=0)
 
 
 def _common(edges: list[Edge]) -> set[str]:
@@ -104,6 +113,8 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
     symmetric = {p.upper() for p in opts.symmetric_predicates}
     adjacency: dict[str, list[tuple[Edge, str, bool]]] = defaultdict(list)
     for edge in graph.edges.values():
+        if opts.min_source_score > 0 and edge.strength == 0:
+            continue  # only weak sources state it
         adjacency[edge.subject].append((edge, edge.object, False))
         if opts.undirected or edge.predicate in symmetric:
             adjacency[edge.object].append((edge, edge.subject, True))
@@ -142,8 +153,16 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
         visit([start], [])
 
     paths = [_to_path(graph, nodes, steps) for nodes, steps in found]
-    # Shortest first, then the best supported (more evidence per hop).
-    paths.sort(key=lambda p: (len(p.hops), -min(len(h.evidence) for h in p.hops), p.describe()))
+    # Paths resting on the weaker side of a dispute last; then shortest, then
+    # strongest (the weakest hop's strength; evidence count without scores).
+    paths.sort(
+        key=lambda p: (
+            p.contradicted,
+            len(p.hops),
+            -(p.strength if p.strength is not None else min(len(h.evidence) for h in p.hops)),
+            p.describe(),
+        )
+    )
     return paths[: opts.limit] if opts.limit else paths
 
 
@@ -163,13 +182,26 @@ def _to_path(graph: SourceGraph, nodes: list[str], steps: list[tuple[Edge, bool]
             reversed=rev,
             sources=list(e.sources),
             evidence=list(e.evidence),
+            strength=e.strength,
+            disputed=e.disputed,
+            prevails=e.prevails,
         )
         for e, rev in steps
     ]
     sources = list(dict.fromkeys(s for e, _ in steps for s in e.sources))
     path_nodes = [_node(graph.nodes[k]) for k in nodes]
     effect, label = path_effect(hops, path_nodes[-1].type)
-    return DiscoveredPath(nodes=path_nodes, hops=hops, sources=sources, effect=effect, effect_label=label)
+    strengths = [h.strength for h in hops]
+    return DiscoveredPath(
+        nodes=path_nodes,
+        hops=hops,
+        sources=sources,
+        effect=effect,
+        effect_label=label,
+        strength=None if None in strengths else min(strengths),
+        disputed=any(h.disputed and h.prevails is not False for h in hops),
+        contradicted=any(h.prevails is False for h in hops),
+    )
 
 
 def path_effect(hops: list[Hop], end_type: str) -> tuple[str | None, str | None]:
