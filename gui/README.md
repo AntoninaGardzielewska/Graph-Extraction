@@ -123,6 +123,7 @@ sources repeat parts of them.
 
 | Control | Effect |
 |---|---|
+| Examples | Ready-made source sets to try (classic discoveries, 3-hop chains, lab experiments, conflicting evidence, a case that needs a linker); picking one fills in the sources and the hop settings. They live in `frontend/src/examples.ts` |
 | + Add source / ✕ | Up to 10 sources; each needs a unique name |
 | Max hops | Longest path, in relations (2 = a → b → c) |
 | Also follow relations backwards | Also find a → b ← c, e.g. two drugs that both treat b |

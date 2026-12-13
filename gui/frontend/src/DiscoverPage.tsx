@@ -1,28 +1,13 @@
 import { useMemo, useRef, useState } from 'react'
 import { discover, type Catalog, type CheckResult, type DiscoverResponse, type DiscoveredPath, type PipelineConfig } from './api'
 import GraphView from './GraphView'
+import { EXAMPLES, type Example } from './examples'
 import ModeTabs, { type Mode } from './ModeTabs'
 import PipelineSummary from './PipelineSummary'
 import SourcesPanel from './SourcesPanel'
 import { assignCurvature, fromJSON, linkLabel, qualifierMark, sourceColor, typeColor, type Graph, type Link } from './graph'
 
 type Source = { name: string; text: string }
-
-// Swanson's classic example: neither text links fish oil to Raynaud's disease.
-const SAMPLES: Source[] = [
-  {
-    name: 'Article A',
-    text:
-      'Dietary fish oil reduces blood viscosity. ' +
-      'Fish oil also inhibits platelet aggregation and lowers triglycerides.',
-  },
-  {
-    name: 'Article B',
-    text:
-      "High blood viscosity worsens Raynaud's disease. " +
-      "Platelet aggregation is increased in patients with Raynaud's disease.",
-  },
-]
 
 const EMPTY: Graph = { nodes: [], links: [] }
 const hopKey = (h: DiscoveredPath['hops'][number]) =>
@@ -38,9 +23,12 @@ type Props = {
 }
 
 export default function DiscoverPage({ pipeline, catalog, check, ready, backendError, onMode }: Props) {
-  const [sources, setSources] = useState<Source[]>(SAMPLES)
-  const [maxHops, setMaxHops] = useState(2)
-  const [undirected, setUndirected] = useState(false)
+  const [sources, setSources] = useState<Source[]>(() => structuredClone(EXAMPLES[0].sources))
+  const [maxHops, setMaxHops] = useState(EXAMPLES[0].maxHops)
+  const [undirected, setUndirected] = useState(EXAMPLES[0].undirected)
+  // The example the sources came from, until they are edited.
+  const [example, setExample] = useState<Example | null>(EXAMPLES[0])
+  const [examplesOpen, setExamplesOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<DiscoverResponse | null>(null)
@@ -90,8 +78,22 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
   const linkColor = (l: Link) =>
     l.sources && l.sources.length === 1 ? sourceColor(order, l.sources[0]) : '#334155'
 
-  const update = (i: number, patch: Partial<Source>) =>
+  const update = (i: number, patch: Partial<Source>) => {
+    setExample(null)
     setSources((all) => all.map((s, j) => (j === i ? { ...s, ...patch } : s)))
+  }
+
+  function loadExample(ex: Example) {
+    setSources(structuredClone(ex.sources))
+    setMaxHops(ex.maxHops)
+    setUndirected(ex.undirected)
+    setExample(ex)
+    setExamplesOpen(false)
+    setResult(null)
+    setGraph(EMPTY)
+    setPicked(null)
+    setSelected(null)
+  }
 
   return (
     <div className="app">
@@ -107,6 +109,29 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
 
         {backendError && <div className="error">Backend unreachable: {backendError}</div>}
 
+        <details className="examples" open={examplesOpen} onToggle={(e) => setExamplesOpen(e.currentTarget.open)}>
+          <summary>
+            <b>Examples</b> <span className="muted">· {EXAMPLES.length} ready-made source sets to try</span>
+          </summary>
+          <div className="example-list">
+            {EXAMPLES.map((ex) => (
+              <button key={ex.id} className={`example ${example?.id === ex.id ? 'active' : ''}`} onClick={() => loadExample(ex)}>
+                <span className="example-title">{ex.title}</span>
+                <span className="example-tags">
+                  {ex.tags.map((t) => <span key={t} className="badge">{t}</span>)}
+                  <span className="muted">{ex.sources.length} sources · {ex.maxHops} hops</span>
+                </span>
+                <span className="example-desc">{ex.description}</span>
+              </button>
+            ))}
+          </div>
+        </details>
+        {example && !examplesOpen && (
+          <div className="example-note">
+            <b>{example.title}.</b> {example.description}
+          </div>
+        )}
+
         {sources.map((s, i) => (
           <div key={i} className="source">
             <div className="row">
@@ -119,7 +144,10 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
                 aria-label={`Name of source ${i + 1}`}
               />
               {sources.length > 2 && (
-                <button className="danger" onClick={() => setSources((all) => all.filter((_, j) => j !== i))} aria-label={`Remove source ${i + 1}`}>
+                <button className="danger" onClick={() => {
+                    setExample(null)
+                    setSources((all) => all.filter((_, j) => j !== i))
+                  }} aria-label={`Remove source ${i + 1}`}>
                   ✕
                 </button>
               )}
@@ -134,7 +162,14 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
           </div>
         ))}
         {sources.length < 10 && (
-          <button onClick={() => setSources((all) => [...all, { name: `Source ${all.length + 1}`, text: '' }])}>+ Add source</button>
+          <button
+            onClick={() => {
+              setExample(null)
+              setSources((all) => [...all, { name: `Source ${all.length + 1}`, text: '' }])
+            }}
+          >
+            + Add source
+          </button>
         )}
 
         <PipelineSummary pipeline={pipeline} catalog={catalog} check={check} onEdit={() => onMode('pipeline')} />
