@@ -14,7 +14,6 @@ export type Example = {
   description: string
   sources: { name: string; text: string }[]
   maxHops: number
-  undirected: boolean
 }
 
 export const EXAMPLES: Example[] = [
@@ -39,7 +38,6 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 2,
-    undirected: false,
   },
   {
     id: 'magnesium',
@@ -60,7 +58,6 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 2,
-    undirected: false,
   },
   {
     id: 'pcsk9',
@@ -87,14 +84,13 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 3,
-    undirected: false,
   },
   {
     id: 'bdnf',
     title: 'Exercise, BDNF and depression',
     tags: ['3 sources', 'symmetric relations', 'lifestyle'],
     description:
-      '"Associated with reduced …" has no direction, so it is walked both ways without the backwards option. Expect BDNF may alleviate depression, and exercise and stress acting on neurogenesis through BDNF.',
+      '"Associated with reduced …" has no direction, so it fits a chain either way. Expect BDNF may alleviate depression, and exercise and stress acting on neurogenesis through BDNF.',
     sources: [
       {
         name: 'Neurogenetics',
@@ -113,7 +109,24 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 2,
-    undirected: false,
+  },
+  {
+    id: 'shapes',
+    title: 'Shared targets and common causes',
+    tags: ['path shapes', 'no effect'],
+    description:
+      'Paths that are not chains. Aspirin → platelet aggregation ← clopidogrel is a shared target (both act on the same thing); lung cancer ← smoking → chronic bronchitis is a common cause (one thing acts on both). They link their ends, so they get no "may alleviate" effect.',
+    sources: [
+      {
+        name: 'Cardiology A',
+        text: 'Aspirin inhibits platelet aggregation. Smoking causes lung cancer.',
+      },
+      {
+        name: 'Cardiology B',
+        text: 'Clopidogrel inhibits platelet aggregation. Smoking causes chronic bronchitis.',
+      },
+    ],
+    maxHops: 2,
   },
   {
     id: 'conflict',
@@ -138,7 +151,6 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 2,
-    undirected: false,
   },
   {
     id: 'curcumin',
@@ -159,7 +171,6 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 2,
-    undirected: false,
   },
   {
     id: 'vitamin-d',
@@ -179,7 +190,6 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 3,
-    undirected: false,
   },
   {
     id: 'names',
@@ -198,6 +208,5 @@ export const EXAMPLES: Example[] = [
       },
     ],
     maxHops: 2,
-    undirected: false,
   },
 ]

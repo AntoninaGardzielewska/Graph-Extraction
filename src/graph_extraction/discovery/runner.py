@@ -38,10 +38,11 @@ class DiscoveryReport(BaseModel):
             + (f", {disputed} disputed" if disputed else ""),
             *(f"  {p.name}: {p.summary()}" for p in g.profiles.values()),
             f"{len(self.paths)} cross-source paths (max {self.settings.max_hops} hops"
-            f"{', undirected' if self.settings.undirected else ''})",
+            f"{', arrows only' if not self.settings.undirected else ''})",
         ]
+        shapes = {"chain": "", "shared_target": " [shared target]", "common_cause": " [common cause]", "mixed": " [mixed]"}
         for p in self.paths[:max_paths]:
-            flags = " ⚠ contradicted by stronger evidence" if p.contradicted else " ⚠ disputed" if p.disputed else ""
+            flags = shapes[p.shape] + " ⚠ contradicted by stronger evidence" if p.contradicted else " ⚠ disputed" if p.disputed else ""
             strength = f"  (strength {p.strength:g})" if p.strength is not None else ""
             lines.append(f"\n  {p.describe()}{strength}{flags}")
             for hop in p.hops:
@@ -89,7 +90,7 @@ def discover(
 
     ``sources`` maps a name to its text, or is a list of text files (named
     after the file). Keyword arguments override the ``discovery`` section
-    (``max_hops=3``, ``undirected=True``...). The report is written to
+    (``max_hops=3``, ``undirected=False``...). The report is written to
     ``output`` if one is set.
     """
     cfg = load_config(config)

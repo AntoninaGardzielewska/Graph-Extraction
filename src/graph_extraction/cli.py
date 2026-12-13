@@ -78,7 +78,7 @@ def discover_main(argv: list[str]) -> int:
     parser.add_argument("config", help="YAML pipeline config")
     parser.add_argument("sources", nargs="+", help="two or more text files, one per source")
     parser.add_argument("--max-hops", type=int, help="longest path in edges (default: discovery.max_hops or 2)")
-    parser.add_argument("--undirected", action="store_true", default=None, help="also walk relations against their direction")
+    parser.add_argument("--directed", action="store_true", help="only follow relations along their arrows (chains only)")
     parser.add_argument("--all-paths", action="store_true", help="also list paths that extend a shorter cross-source path")
     parser.add_argument("--start-types", nargs="+", metavar="TYPE", help="only paths starting at these entity types")
     parser.add_argument("--end-types", nargs="+", metavar="TYPE", help="only paths ending at these entity types")
@@ -90,7 +90,7 @@ def discover_main(argv: list[str]) -> int:
 
     try:
         report = discover(
-            args.config, args.sources, max_hops=args.max_hops, undirected=args.undirected,
+            args.config, args.sources, max_hops=args.max_hops, undirected=False if args.directed else None,
             minimal=False if args.all_paths else None, start_types=args.start_types,
             end_types=args.end_types, limit=args.limit, output=args.output,
         )

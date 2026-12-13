@@ -253,6 +253,7 @@ button.link:hover:not(:disabled) { text-decoration: underline; }
 .rejected { font-size: 11.5px; color: #b45309; margin: 4px 0 0; }
 .hint-small { font-size: 11.5px; margin: 2px 0 0; }
 .path-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.badge.shape { background: #f1f5f9; color: #334155; }
 .chip.dashed { border-style: dashed; border-color: #dc2626; color: #b91c1c; }
 
 /* -- Discover examples --------------------------------------------------- */

@@ -132,7 +132,6 @@ sources repeat parts of them.
 | Examples | Ready-made source sets to try (classic discoveries, 3-hop chains, lab experiments, conflicting evidence, a case that needs a linker); picking one fills in the sources and the hop settings. They live in `frontend/src/examples.ts` |
 | + Add source / ✕ | Up to 10 sources; each needs a unique name |
 | Max hops | Longest path, in relations (2 = a → b → c) |
-| Also follow relations backwards | Also find a → b ← c, e.g. two drugs that both treat b |
 | Click a path | Highlight it on the graph and show, for every hop, the source and sentence it came from |
 
 Relations are coloured by the source that states them (dark when several
@@ -147,8 +146,11 @@ become nodes. Arrows in labels show qualifiers: `↑WORSENS` means a *high*
 subject worsens the object (main README, "Qualifiers"). Each path shows the
 effect its chain suggests, e.g. **fish oil may alleviate Raynaud's disease**
 (green for alleviate, red for worsen); it is a hypothesis, not a finding.
-Relations such as ASSOCIATED_WITH are walked both ways without the backwards
-option, since they state no direction. Entities from different sources are matched by name, ignoring
+Relations are followed both ways, so every shape of path is found: chains
+(a → b → c), shared targets (a → b ← c: both act on b) and common causes
+(a ← b → c: b acts on both). Path cards name the shape when it isn't a chain;
+only chains get an effect, since the other shapes link their ends without one
+acting on the other. Entities from different sources are matched by name, ignoring
 case, punctuation and a leading "the". The GUI has no embedding linker, so
 synonyms ("p53" / "TP53") stay separate; use the CLI with a linker for that
 (main README, "Discovery").
@@ -185,7 +187,7 @@ ideas, the default pipeline and the models. `POST /api/pipeline/check`, body
 without building anything.
 
 `POST /api/discover`, body `{"sources": [{"name": "A", "text": "..."}, ...],
-"pipeline": {...}, "max_hops": 2, "undirected": false}` (2–10
+"pipeline": {...}, "max_hops": 2, "undirected": true}` (2–10
 sources, `max_hops` 2–4), returns the merged graph (`{nodes, links}`, each
 with its `sources`), the source names, and the cross-source `paths`, each with
 its hops and their evidence sentences.

@@ -265,9 +265,24 @@ source A says a → b, source B says b → c, so a → b → c is new. This is
 literature-based discovery (Swanson's "ABC" model). A path that one source
 states in full is left out, even if other sources repeat parts of it.
 
+The graph is walked as **undirected**, so every shape of path is found, and
+each is labelled with its `shape`:
+
+| Shape | Example | Meaning |
+|---|---|---|
+| `chain` | a → b → c | a acts on c through b |
+| `shared_target` | a → b ← c | a and c both act on b (two drugs that treat the same disease) |
+| `common_cause` | a ← b → c | b acts on both a and c (smoking causes lung cancer and bronchitis) |
+| `mixed` | a → b ← c → d | a longer path that changes direction more than once |
+
+Only chains get an effect ("may alleviate"): the other shapes link their
+ends without one acting on the other. A chain found from its far end is
+turned to read forward, and direction-free relations (ASSOCIATED_WITH…) fit
+either way. `--directed` follows the arrows only, which finds chains only.
+
 ```bash
 graph-extraction discover config.yaml a.txt b.txt c.txt            # one file per source
-graph-extraction discover config.yaml *.txt --max-hops 3 --undirected
+graph-extraction discover config.yaml *.txt --max-hops 3 --directed   # chains only
 graph-extraction discover config.yaml *.txt --start-types CHEMICAL --end-types DISEASE
 ```
 
@@ -296,10 +311,10 @@ The `discovery` section is optional; these are the defaults:
 ```yaml
 discovery:
   max_hops: 2           # longest path in relations, 2-5 (CLI: --max-hops)
-  undirected: false     # also walk relations backwards: a -> b <- c (CLI: --undirected)
+  undirected: true      # every shape; false follows arrows only, chains only (CLI: --directed)
   symmetric_predicates: [ASSOCIATED_WITH, CORRELATED_WITH, INTERACTS_WITH, RELATED_TO,
     LINKED_TO, COOCCURS_WITH, COEXPRESSED_WITH, SIMILAR_TO, BINDS, BINDS_TO]
-                        # always walked both ways: they state no direction
+                        # no direction: they fit a chain either way
   minimal: true         # skip paths that only extend a shorter cross-source path (CLI: --all-paths)
   start_types: null     # only paths starting at these entity types (CLI: --start-types)
   end_types: null       # only paths ending at these entity types (CLI: --end-types)

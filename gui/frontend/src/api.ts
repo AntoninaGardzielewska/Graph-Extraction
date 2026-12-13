@@ -89,6 +89,7 @@ export type Hop = {
   object_qualifier: string | null
   sign: number | null
   reversed: boolean
+  direction: 'forward' | 'backward' | 'either'
   sources: string[]
   evidence: Evidence[]
   strength: number | null
@@ -105,9 +106,11 @@ export type DiscoveredPath = {
   strength: number | null
   disputed: boolean
   contradicted: boolean
+  /** chain a→b→c; shared_target a→b←c; common_cause a←b→c; mixed. */
+  shape: 'chain' | 'shared_target' | 'common_cause' | 'mixed'
 }
 export type DiscoverResponse = { graph: GraphJSON; sources: string[]; profiles: Source[]; paths: DiscoveredPath[] }
-export type DiscoverOptions = { maxHops: number; undirected: boolean }
+export type DiscoverOptions = { maxHops: number }
 
 export const discover = (
   sources: { name: string; text: string }[],
@@ -117,7 +120,7 @@ export const discover = (
 ) =>
   request<DiscoverResponse>('/api/discover', {
     method: 'POST',
-    body: JSON.stringify({ sources, pipeline, max_hops: options.maxHops, undirected: options.undirected }),
+    body: JSON.stringify({ sources, pipeline, max_hops: options.maxHops }), // every path shape (undirected)
     signal,
   })
 

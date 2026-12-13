@@ -1,5 +1,11 @@
 """Find paths that exist only when several sources are combined.
 
+The graph is walked as undirected by default, so every shape is found: a
+chain a -> b -> c (a acts on c through b), a shared target a -> b <- c (a
+and c both act on b) and a common cause a <- b -> c (b acts on both). Only
+chains get an effect ("may alleviate"): in the other shapes the ends are
+linked, not one acting on the other.
+
 A path a -> b -> c is *cross-source* when no single source states all of its
 edges: source A says a -> b and source B says b -> c. If one source says the
 whole path (even if others repeat parts of it), it is already known and is
@@ -29,6 +35,9 @@ class Hop(BaseModel):
     object_qualifier: str | None = None
     sign: int | None = None
     reversed: bool = False  # walked against the arrow (undirected or symmetric)
+    # forward: along the arrow; backward: against it; either: a symmetric
+    # predicate such as ASSOCIATED_WITH, which states no direction.
+    direction: Literal["forward", "backward", "either"] = "forward"
     sources: list[str]
     evidence: list[Evidence]
     strength: float | None = None
@@ -50,10 +59,16 @@ class PathNode(BaseModel):
     id: str | None = None
 
 
+Shape = Literal["chain", "shared_target", "common_cause", "mixed"]
+
+
 class DiscoveredPath(BaseModel):
     nodes: list[PathNode]
     hops: list[Hop]
     sources: list[str]  # every source contributing an edge
+    # chain: a -> b -> c; shared_target: a -> b <- c; common_cause: a <- b -> c;
+    # mixed: a longer path that changes direction more than once.
+    shape: Shape = "chain"
     # What the chain suggests the first entity does to the last: the product
     # of the hop signs; None when any hop's direction of effect is unknown.
     effect: Literal["increase", "decrease"] | None = None
@@ -71,7 +86,9 @@ class DiscoveredPath(BaseModel):
 
 class PathOptions(BaseModel):
     max_hops: int = Field(2, ge=2, le=5)
-    undirected: bool = False  # also walk edges against their direction
+    # Walk relations both ways, finding every shape (see the module docs).
+    # False only follows the arrows: chains only.
+    undirected: bool = True
     minimal: bool = True  # drop paths that only extend a shorter cross-source path
     # Walked both ways even in a directed search: "A ASSOCIATED_WITH B" says
     # nothing about direction.
@@ -106,8 +123,6 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
     instead of also listing every longer path through it.
     """
     opts = options or PathOptions()
-    starts = {t.upper() for t in opts.start_types} if opts.start_types else None
-    ends = {t.upper() for t in opts.end_types} if opts.end_types else None
 
     # node key -> [(edge, next node key, reversed)]
     symmetric = {p.upper() for p in opts.symmetric_predicates}
@@ -128,15 +143,12 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
             # Cross-source. Minimal: the suffix must be single-source too (the
             # prefix is, or the search would have stopped there).
             if not opts.minimal or _common(edges[1:]):
-                if (not starts or graph.nodes[nodes[0]].type in starts) and (
-                    not ends or graph.nodes[nodes[-1]].type in ends
-                ):
-                    key = tuple((e.subject, e.predicate, e.object, e.subject_qualifier, e.object_qualifier) for e in edges)
-                    if opts.undirected or all(e.predicate in symmetric for e in edges):
-                        key = min(key, key[::-1])  # the same path walked backwards
-                    if key not in seen:
-                        seen.add(key)
-                        found.append((list(nodes), list(steps)))
+                key = tuple((e.subject, e.predicate, e.object, e.subject_qualifier, e.object_qualifier) for e in edges)
+                if opts.undirected or all(e.predicate in symmetric for e in edges):
+                    key = min(key, key[::-1])  # the same path walked backwards
+                if key not in seen:
+                    seen.add(key)
+                    found.append((list(nodes), list(steps)))
             if opts.minimal:
                 return  # every extension has this cross-source prefix
         if len(steps) == opts.max_hops:
@@ -152,7 +164,15 @@ def find_paths(graph: SourceGraph, options: PathOptions | None = None) -> list[D
     for start in list(adjacency):
         visit([start], [])
 
-    paths = [_to_path(graph, nodes, steps) for nodes, steps in found]
+    paths = []
+    for nodes, steps in found:
+        path = _to_path(graph, nodes, steps, symmetric)
+        if opts.start_types or opts.end_types:
+            # A chain reads one way; other shapes may be read from either end.
+            ends = [path] if path.shape == "chain" else [path, reverse_path(path)]
+            path = next((p for p in ends if _types_match(p, opts)), None)
+        if path is not None:
+            paths.append(path)
     # Paths resting on the weaker side of a dispute last; then shortest, then
     # strongest (the weakest hop's strength; evidence count without scores).
     paths.sort(
@@ -170,7 +190,47 @@ def _node(n: Node) -> PathNode:
     return PathNode(name=n.name, type=n.type, id=n.id)
 
 
-def _to_path(graph: SourceGraph, nodes: list[str], steps: list[tuple[Edge, bool]]) -> DiscoveredPath:
+def _types_match(path: DiscoveredPath, opts: PathOptions) -> bool:
+    starts = {t.upper() for t in opts.start_types or []}
+    ends = {t.upper() for t in opts.end_types or []}
+    return (not starts or path.nodes[0].type in starts) and (not ends or path.nodes[-1].type in ends)
+
+
+def _shape(directions: list[str]) -> str:
+    """chain, shared_target (arrows meet), common_cause (arrows part) or mixed.
+    Direction-free hops (either) fit any shape."""
+    turns = [d for d in directions if d != "either"]
+    runs = [d for i, d in enumerate(turns) if i == 0 or d != turns[i - 1]]
+    if len(runs) <= 1:
+        return "chain"
+    if runs == ["forward", "backward"]:
+        return "shared_target"
+    if runs == ["backward", "forward"]:
+        return "common_cause"
+    return "mixed"
+
+
+_FLIP = {"forward": "backward", "backward": "forward", "either": "either"}
+
+
+def reverse_path(path: DiscoveredPath) -> DiscoveredPath:
+    """The same path read from the other end."""
+    hops = [h.model_copy(update={"reversed": not h.reversed, "direction": _FLIP[h.direction]}) for h in reversed(path.hops)]
+    nodes = list(reversed(path.nodes))
+    return _finish(path.model_copy(update={"nodes": nodes, "hops": hops}))
+
+
+def _finish(path: DiscoveredPath) -> DiscoveredPath:
+    """Shape and effect from the hops; only a chain has an effect."""
+    path.shape = _shape([h.direction for h in path.hops])
+    if path.shape == "chain":
+        path.effect, path.effect_label = path_effect(path.hops, path.nodes[-1].type)
+    else:
+        path.effect = path.effect_label = None
+    return path
+
+
+def _to_path(graph: SourceGraph, nodes: list[str], steps: list[tuple[Edge, bool]], symmetric: set[str] = frozenset()) -> DiscoveredPath:
     hops = [
         Hop(
             subject=graph.nodes[e.subject].name,
@@ -185,23 +245,25 @@ def _to_path(graph: SourceGraph, nodes: list[str], steps: list[tuple[Edge, bool]
             strength=e.strength,
             disputed=e.disputed,
             prevails=e.prevails,
+            direction="either" if e.predicate in symmetric else "backward" if rev else "forward",
         )
         for e, rev in steps
     ]
     sources = list(dict.fromkeys(s for e, _ in steps for s in e.sources))
     path_nodes = [_node(graph.nodes[k]) for k in nodes]
-    effect, label = path_effect(hops, path_nodes[-1].type)
     strengths = [h.strength for h in hops]
-    return DiscoveredPath(
+    path = _finish(DiscoveredPath(
         nodes=path_nodes,
         hops=hops,
         sources=sources,
-        effect=effect,
-        effect_label=label,
         strength=None if None in strengths else min(strengths),
         disputed=any(h.disputed and h.prevails is not False for h in hops),
         contradicted=any(h.prevails is False for h in hops),
-    )
+    ))
+    # A chain found back to front (c <- b <- a) is turned to read a -> b -> c.
+    if path.shape == "chain" and any(h.direction == "backward" for h in hops):
+        path = reverse_path(path)
+    return path
 
 
 def path_effect(hops: list[Hop], end_type: str) -> tuple[str | None, str | None]:

@@ -239,7 +239,7 @@ class DiscoverRequest(BaseModel):
     model: str | None = None
     effort: Effort | None = None
     max_hops: int = Field(2, ge=2, le=4)
-    undirected: bool = False
+    undirected: bool = True  # every path shape; False follows arrows only
     # A pipeline from the editor; when set, model and effort are ignored.
     pipeline: dict[str, Any] | None = None
 

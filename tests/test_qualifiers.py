@@ -223,7 +223,11 @@ def test_symmetric_predicates_are_walked_both_ways():
     )
     (p,) = find_paths(g)  # found without undirected=True
     assert p.describe() == "fish oil -INHIBITS-> platelet aggregation <-ASSOCIATED_WITH↑- Raynaud's disease  => may alleviate"
-    assert find_paths(g, PathOptions(symmetric_predicates=[])) == []
+    # Without the symmetric list, ASSOCIATED_WITH has a direction: the same
+    # path is then a shared target, which claims no effect.
+    (p,) = find_paths(g, PathOptions(symmetric_predicates=[]))
+    assert (p.shape, p.effect) == ("shared_target", None)
+    assert find_paths(g, PathOptions(symmetric_predicates=[], undirected=False)) == []
 
 
 def test_differently_qualified_statements_are_separate_edges():

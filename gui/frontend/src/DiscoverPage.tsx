@@ -10,6 +10,15 @@ import { assignCurvature, fromJSON, linkLabel, qualifierMark, sourceColor, typeC
 type Source = { name: string; text: string }
 
 const EMPTY: Graph = { nodes: [], links: [] }
+
+// Paths that aren't chains link their ends without one acting on the other.
+const SHAPE_LABEL = { chain: 'chain', shared_target: 'shared target', common_cause: 'common cause', mixed: 'mixed directions' }
+const SHAPE_HELP: Record<DiscoveredPath['shape'], (n: DiscoveredPath['nodes']) => string> = {
+  chain: () => '',
+  shared_target: (n) => `${n[0].name} and ${n[n.length - 1].name} both act on ${n[1].name}`,
+  common_cause: (n) => `${n[1].name} acts on both ${n[0].name} and ${n[n.length - 1].name}`,
+  mixed: () => 'The path changes direction more than once',
+}
 const hopKey = (h: DiscoveredPath['hops'][number]) =>
   `${h.subject}|${h.predicate}|${h.object}|${h.subject_qualifier ?? ''}|${h.object_qualifier ?? ''}`
 
@@ -25,7 +34,6 @@ type Props = {
 export default function DiscoverPage({ pipeline, catalog, check, ready, backendError, onMode }: Props) {
   const [sources, setSources] = useState<Source[]>(() => structuredClone(EXAMPLES[0].sources))
   const [maxHops, setMaxHops] = useState(EXAMPLES[0].maxHops)
-  const [undirected, setUndirected] = useState(EXAMPLES[0].undirected)
   // The example the sources came from, until they are edited.
   const [example, setExample] = useState<Example | null>(EXAMPLES[0])
   const [examplesOpen, setExamplesOpen] = useState(false)
@@ -55,7 +63,7 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
     setLoading(true)
     setError(null)
     try {
-      const res = await discover(named.filter((s) => s.text.trim()), pipeline, { maxHops, undirected }, abortRef.current.signal)
+      const res = await discover(named.filter((s) => s.text.trim()), pipeline, { maxHops }, abortRef.current.signal)
       setResult(res)
       setGraph(assignCurvature(fromJSON(res.graph)))
       setPicked(res.paths.length ? 0 : null)
@@ -86,7 +94,6 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
   function loadExample(ex: Example) {
     setSources(structuredClone(ex.sources))
     setMaxHops(ex.maxHops)
-    setUndirected(ex.undirected)
     setExample(ex)
     setExamplesOpen(false)
     setResult(null)
@@ -181,10 +188,6 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
             </select>
           </label>
         </div>
-        <label className="check">
-          <input type="checkbox" checked={undirected} onChange={(e) => setUndirected(e.target.checked)} />
-          Also follow relations backwards (a → b ← c)
-        </label>
 
         <div className="row">
           <button className="primary grow" onClick={run} disabled={loading || !!problem || !ready}>
@@ -235,6 +238,11 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
                       </span>
                     ))}
                     <span className="path-meta">
+                      {p.shape !== 'chain' && (
+                        <span className="badge shape" title={SHAPE_HELP[p.shape](p.nodes)}>
+                          {SHAPE_LABEL[p.shape]}
+                        </span>
+                      )}
                       {p.strength !== null && <span className="badge" title="Strength of the weakest hop (summed scores of its sources)">strength {p.strength.toFixed(1)}</span>}
                       {p.contradicted && <span className="badge warn" title="A hop is the weaker side of a dispute">⚠ contradicted by stronger evidence</span>}
                       {!p.contradicted && p.disputed && <span className="badge warn" title="A hop is disputed by another source">⚠ disputed</span>}

@@ -47,9 +47,12 @@ def test_path_one_source_already_states_is_not_new():
          ex([("fish oil", "CHEMICAL"), ("blood viscosity", "PHENOTYPE"), ("stroke", "DISEASE")],
             [("fish oil", "REDUCES", "blood viscosity"), ("blood viscosity", "RAISES", "stroke")]))
     paths = find_paths(graph(A, B, c))
-    assert describe(paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease  => may alleviate"]
+    chains = [p for p in paths if p.shape == "chain"]
+    assert describe(chains) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease  => may alleviate"]
     # The shared first edge is credited to both sources that state it.
-    assert paths[0].hops[0].sources == ["A", "C"]
+    assert chains[0].hops[0].sources == ["A", "C"]
+    # Not a chain, but new too: blood viscosity acts on both diseases (B + C).
+    assert [(p.shape, p.effect) for p in paths if p.shape != "chain"] == [("common_cause", None)]
 
 
 def test_single_source_alone_finds_nothing():
@@ -57,14 +60,36 @@ def test_single_source_alone_finds_nothing():
     assert find_paths(graph(c)) == []
 
 
-def test_direction_and_undirected_option():
-    # Two drugs that both treat b: no directed path, one undirected.
+def test_every_shape_by_default_and_directed_option():
+    # Two drugs that both treat b: a shared target, found by default only.
     a = ("A", "x", ex([("drug1", "CHEMICAL"), ("b", "DISEASE")], [("drug1", "TREATS", "b")]))
     b = ("B", "x", ex([("drug2", "CHEMICAL"), ("b", "DISEASE")], [("drug2", "TREATS", "b")]))
-    assert find_paths(graph(a, b)) == []
-    paths = find_paths(graph(a, b), PathOptions(undirected=True))
+    paths = find_paths(graph(a, b))
     assert len(paths) == 1  # drug1 -> b <- drug2, reported once, not also reversed
-    assert [h.reversed for h in paths[0].hops] in ([False, True], [True, False])
+    assert (paths[0].shape, paths[0].effect) == ("shared_target", None)  # no effect claimed
+    assert [h.direction for h in paths[0].hops] == ["forward", "backward"]
+    assert find_paths(graph(a, b), PathOptions(undirected=False)) == []  # arrows only
+
+
+def test_common_cause_and_chains_read_forward():
+    a = ("A", "x", ex([("smoking", "X"), ("cancer", "DISEASE")], [("smoking", "CAUSES", "cancer")]))
+    b = ("B", "x", ex([("smoking", "X"), ("stroke", "DISEASE")], [("smoking", "CAUSES", "stroke")]))
+    (p,) = find_paths(graph(a, b))
+    assert p.shape == "common_cause" and p.effect is None
+    assert p.nodes[1].name == "smoking"  # the cause sits in the middle
+    # A chain found from its far end is turned to read forward.
+    c = ("C", "x", ex([("x", "X"), ("y", "X")], [("x", "INHIBITS", "y")]))
+    d = ("D", "x", ex([("y", "X"), ("z", "X")], [("y", "INHIBITS", "z")]))
+    (chain,) = find_paths(graph(c, d))
+    assert chain.describe() == "x -INHIBITS-> y -INHIBITS-> z  => may increase"
+    assert [h.direction for h in chain.hops] == ["forward", "forward"]
+
+
+def test_type_filters_read_non_chains_from_either_end():
+    a = ("A", "x", ex([("aspirin", "CHEMICAL"), ("platelets", "PROCESS")], [("aspirin", "INHIBITS", "platelets")]))
+    b = ("B", "x", ex([("clopidogrel", "DRUG"), ("platelets", "PROCESS")], [("clopidogrel", "INHIBITS", "platelets")]))
+    (p,) = find_paths(graph(a, b), PathOptions(start_types=["DRUG"]))
+    assert p.nodes[0].name == "clopidogrel"
 
 
 def chain():
