@@ -26,6 +26,7 @@ from .registry import REGISTER
 STAGE_INFO = {
     "profiler": "Reads each source once for its study parameters (design, sample size...)",
     "chunker": "Splits the text into pieces for the extractor",
+    "entities": "Finds the entity mentions first, so the extractor only relates them",
     "extractor": "Finds entities and relations in each piece",
     "linker": "Decides which mentions are the same entity",
     "sink": "Collects the graph",
@@ -199,16 +200,27 @@ def _bind_check(stage: str, spec: Mapping[str, Any], path: str, errors: list[tup
             errors.append((f"{path}.{p.name}", f"{stage} {name!r} needs {p.name!r}"))
 
 
+def _needs_mentions(config: Mapping[str, Any]) -> list[tuple[str, str]]:
+    """An extractor that only relates entities (glirel) with ``entities: none``."""
+    name = lambda spec: spec.get("name") if isinstance(spec, Mapping) else spec  # noqa: E731
+    extractor, entities = name(config.get("extractor")), name(config.get("entities"))
+    cls = REGISTER.get("extractor", {}).get(extractor)
+    if cls is not None and getattr(cls, "needs_mentions", False) and entities == "none":
+        return [("entities", f"extractor {extractor!r} needs an entity finder, e.g. gliner")]
+    return []
+
+
 def check(config: Mapping[str, Any]) -> list[tuple[str, str]]:
     """Problems with the stage specs of a pipeline config, as (path, message),
     without building anything (no models are loaded)."""
     errors: list[tuple[str, str]] = []
-    for stage in ("profiler", "chunker", "extractor", "linker", "sink"):
+    for stage in ("profiler", "chunker", "entities", "extractor", "linker", "sink"):
         spec = config.get(stage)
         if spec is None:
             continue
         spec = {"name": spec} if isinstance(spec, str) else dict(spec)
         _bind_check(stage, spec, stage, errors)
+    errors += _needs_mentions(config)
     for i, spec in enumerate(config.get("ontologies") or []):
         spec = {"name": spec} if isinstance(spec, str) else dict(spec)
         _bind_check("ontology", spec, f"ontologies[{i}]", errors)

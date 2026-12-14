@@ -13,6 +13,7 @@ dependencies = [
 # Optional pipeline blocks. Docker: GUI_EXTRAS="embeddings ontologies" docker compose up --build
 embeddings = ["graph-extraction[embeddings]", "torch"]
 ontologies = ["graph-extraction[ontologies]"]
+gliner = ["graph-extraction[gliner]", "torch"]
 
 [tool.uv]
 package = false

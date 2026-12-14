@@ -4,9 +4,9 @@ services:
       context: ..
       dockerfile: gui/backend/Dockerfile
       args:
-        # Optional pipeline blocks (embedding linker, semantic chunker, ontologies),
+        # Optional pipeline blocks (embedding linker, semantic chunker, ontologies, GLiNER/GLiREL),
         # installed by default. A smaller image without them: GUI_EXTRAS= docker compose up --build
-        EXTRAS: ${GUI_EXTRAS-embeddings ontologies}
+        EXTRAS: ${GUI_EXTRAS-embeddings ontologies gliner}
     env_file:
       - path: ../.env          # ANTHROPIC_API_KEY=sk-ant-...
         required: false

@@ -209,14 +209,20 @@ class PipelineEditorTests(unittest.TestCase):
     def test_catalog_lists_editor_stages_ideas_and_default(self):
         data = main.pipeline_catalog()
         stages = {b["stage"] for b in data["blocks"]}
-        self.assertEqual(stages, {"profiler", "chunker", "extractor", "linker", "llm", "embedder", "ontology"})
+        self.assertEqual(stages, {"profiler", "chunker", "entities", "extractor", "linker", "llm", "embedder", "ontology"})
         self.assertEqual(data["default_pipeline"]["profiler"], {"name": "llm"})  # on by default
         names = {p["name"] for b in data["blocks"] for p in b["params"]}
         self.assertFalse(names & main.P.SERVER_ONLY)  # never offered to the browser
         linker = next(b for b in data["blocks"] if (b["stage"], b["name"]) == ("linker", "embedding"))
         self.assertTrue(linker["ontologies"])
-        self.assertTrue(any(i["name"] == "gliner" for i in data["ideas"]))
+        self.assertTrue(any(i["name"] == "scispacy" for i in data["ideas"]))
+        self.assertFalse(any(i["name"] == "gliner" for i in data["ideas"]))  # a real block now
         self.assertEqual(main.P.problems(data["default_pipeline"]), [])
+
+    def test_glirel_needs_an_entity_finder(self):
+        bad = {"entities": "none", "extractor": "glirel"}
+        self.assertIn("entities", [e["path"] for e in main.P.problems(bad)])
+        self.assertEqual(main.P.problems({"entities": "gliner", "extractor": "glirel"}), [])
 
     def test_check_returns_problems_and_yaml(self):
         result = main.pipeline_check(main.CheckRequest(pipeline=self.GOOD))

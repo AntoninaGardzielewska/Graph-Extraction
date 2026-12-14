@@ -38,12 +38,13 @@ import yaml
 
 from .registry import ConfigError
 
-STAGES = ("profiler", "chunker", "extractor", "linker", "sink")
+STAGES = ("profiler", "chunker", "entities", "extractor", "linker", "sink")
 # Optional settings sections, read by the runners rather than the pipeline.
 # "evaluation" is validated by the evaluation runner itself.
 PIPELINE_OPTIONS = ("tracking", "optimization")
 # "ontologies" is a list of ontology specs shared by several stages.
-SECTIONS = (*STAGES, "ontologies", "evaluation", "discovery", *PIPELINE_OPTIONS)
+# "expand_abbreviations" (default true) is read by the pipeline.
+SECTIONS = (*STAGES, "ontologies", "expand_abbreviations", "evaluation", "discovery", *PIPELINE_OPTIONS)
 
 
 def load_config(source: str | Path | dict[str, Any]) -> dict[str, Any]:

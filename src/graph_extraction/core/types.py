@@ -69,3 +69,14 @@ class Extraction(BaseModel):
     relations: list[Relation]
     # The sources behind it, with their study parameters (never graph nodes).
     sources: SkipJsonSchema[list[Source]] = Field(default_factory=list)
+
+
+class Mention(BaseModel):
+    """An entity mention found by the entities stage (e.g. GLiNER): where
+    it is in the chunk (character offsets, end exclusive) and its type."""
+
+    text: str
+    start: int
+    end: int
+    type: str  # UPPER_SNAKE_CASE
+    score: float = 1.0

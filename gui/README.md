@@ -21,15 +21,15 @@ docker compose up --build
 Open http://localhost:8080. To use a different port, run `GUI_PORT=3000 docker compose up`.
 
 The image includes the package's optional extras, so every block works: the
-semantic chunker, the embedding linker and its embedders, and ontologies (this
-adds CPU-only PyTorch, about 1 GB). For a smaller image without them, where
+semantic chunker, the embedding linker and its embedders, ontologies, and
+GLiNER/GLiREL (this adds CPU-only PyTorch, about 1 GB). For a smaller image without them, where
 those blocks are greyed out:
 
 ```bash
 GUI_EXTRAS= docker compose up --build
 ```
 
-Downloaded embedding models and ontology embeddings are kept in `gui/cache/`,
+Downloaded models (embeddings, GLiNER, GLiREL) and ontology embeddings are kept in `gui/cache/`,
 so they are fetched or computed once, not on every restart. The repo's `data/`
 folder is mounted read-only at `/data`: in an ontology block, use paths like
 `/data/ontologies/mondo.obo`.
@@ -62,21 +62,24 @@ uv run mlflow ui --backend-store-uri sqlite:///gui/mlflow/mlflow.db --port 5001
 ## Pipeline
 
 The **Pipeline** tab is where you set up what Extract and Discover run. It
-shows the pipeline as blocks from top to bottom, Text → Chunker → Extractor →
-Linker → Graph, and every block the package has, in a palette on the left.
+shows the pipeline as blocks from top to bottom, Text → Source profiler →
+Chunker → Entity finder → Extractor → Linker → Graph, and every block the package has, in a palette on the left.
 
 | Action | Result |
 |---|---|
 | Drag a block from the palette onto a slot | Use it there (only matching slots light up) |
 | Click a block in the palette | Put it in its usual slot (an LLM into the extractor, an ontology into the linker) |
 | Click a block in the pipeline | Edit its options on the right; descriptions come from the code |
-| ✕ on a block | Switch the stage off (chunker, linker), go back to the default (nested blocks), or remove it (ontologies) |
+| ✕ on a block | Switch the stage off (profiler, chunker, entity finder, linker), go back to the default (nested blocks), or remove it (ontologies) |
 | Reset pipeline | Back to the default pipeline |
 
 The **Source profiler** at the top reads each source once for its study
 parameters (design, sample size, blinding…); its language model is the
 extractor's unless you drop another one into it, and `none` switches it off.
-Blocks nest: the extractor holds its language model, the embedding linker its
+The **Entity finder** is off by default. Put `gliner` there and the LLM
+extractor only finds relations between the entities GLiNER found; swap the
+extractor for `glirel` and nothing calls an LLM (switch the profiler off too,
+or it still uses one). Blocks nest: the extractor holds its language model, the embedding linker its
 embedder and ontologies. Every change is checked by the backend without loading
 any model (unknown or missing options, blocks whose extra isn't installed,
 ontologies without a linker that takes them); problems are listed and Extract
@@ -85,8 +88,8 @@ browser.
 
 The palette shows what you have: **in use** marks blocks in the pipeline,
 **needs …** blocks whose extra isn't installed here. **Ideas** are blocks worth
-adding to the package (GLiNER-BioMed, an HGNC gene loader, an abbreviation
-resolver…), listed in `backend/app/ideas.json`. A block you add to the package
+adding to the package (scispaCy, an HGNC gene loader, a trained relation
+model…), listed in `backend/app/ideas.json`. A block you add to the package
 appears in the palette by itself: its options are read from its constructor
 and the `Args:` section of its docstring.
 

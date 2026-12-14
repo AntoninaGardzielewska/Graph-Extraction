@@ -13,12 +13,6 @@
   },
   {
     "stage": "extractor",
-    "name": "gliner",
-    "summary": "GLiNER-BioMed zero-shot named entity recognition, with no LLM and no API cost (entities only).",
-    "why": "A fast, local baseline to compare against the LLM in the thesis."
-  },
-  {
-    "stage": "extractor",
     "name": "scispacy",
     "summary": "scispaCy NER with built-in linking to UMLS, MeSH, GO or HPO.",
     "why": "Entities come out already linked to concept IDs."
@@ -26,20 +20,14 @@
   {
     "stage": "extractor",
     "name": "relation_model",
-    "summary": "A trained relation-extraction model (e.g. BioREx) applied to entity pairs found by an NER block.",
-    "why": "Relations without an LLM, comparable with PubTator."
+    "summary": "A trained biomedical relation model (e.g. BioREx) for the entities GLiNER finds.",
+    "why": "Relations without an LLM, more accurate than zero-shot GLiREL and comparable with PubTator."
   },
   {
     "stage": "extractor",
     "name": "self_consistency",
     "summary": "Run the LLM extractor several times and keep only relations most runs agree on.",
     "why": "Cuts hallucinated relations at the cost of more calls."
-  },
-  {
-    "stage": "linker",
-    "name": "abbreviations",
-    "summary": "Resolve abbreviations defined in the text (Schwartz-Hearst: \"cystic fibrosis (CF)\").",
-    "why": "\"CF\" and \"cystic fibrosis\" become one node without embeddings."
   },
   {
     "stage": "linker",

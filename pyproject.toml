@@ -25,7 +25,12 @@ embeddings = [
     "numpy>=2.4.6",
     "sentence-transformers>=6.3.0",
 ]
-all = ["graph-extraction[embeddings,ontologies]"]
+all = ["graph-extraction[embeddings,ontologies,gliner]"]
+gliner = [
+    "gliner>=0.2.30",
+    "glirel>=1.2.1",
+    "loguru>=0.7",  # glirel imports it but does not declare it
+]
 ontologies = [
     "pronto>=2.7.4",
 ]

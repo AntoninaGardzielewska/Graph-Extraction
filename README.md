@@ -13,7 +13,7 @@ in biomedical domain.
 # Option 1: pip
 python -m venv .venv
 source .venv/bin/activate          # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -e .                   # add ".[embeddings]" for the entity linker, ".[embeddings,ontologies]" for ontologies
+pip install -e .                   # add ".[embeddings]" for the entity linker, ".[ontologies]" for ontologies, ".[gliner]" for GLiNER/GLiREL
 
 # Option 2: uv (https://docs.astral.sh/uv/)
 uv sync                            # add --all-extras for everything
@@ -179,6 +179,11 @@ chunker:                    # optional, default: none
   name: paragraphs
   max_chars: 4000
 
+entities:                   # optional, default: none (the extractor finds entities itself)
+  name: gliner              # then the extractor only relates the entities GLiNER finds
+  labels: [drug, disease, gene, protein]
+  threshold: 0.5
+
 extractor:
   name: llm
   llm:                      # optional, default: anthropic
@@ -208,6 +213,8 @@ ontologies:                 # optional; turns on the linker and sets entity_type
 sink:
   name: networkx
   path: out/graph.graphml   # optional; .graphml, .gexf or .json
+
+expand_abbreviations: true  # optional; "EPA" -> "eicosapentaenoic acid" where a text defines it
 ```
 
 You can shorten any stage to just its name:
@@ -246,7 +253,10 @@ The sink writes its file when the `with` block exits.
 | chunker | `none` | none |
 | chunker | `paragraphs` | `max_chars` |
 | chunker | `semantic` | `embedder`, `breakpoint_std`, `breakpoint_percentile`, `threshold`, `window`, `max_chars`, `min_chars` |
-| extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens`, `split_qualifiers`, `keep_names` |
+| entities | `none` (default) | none |
+| entities | `gliner` | `model`, `labels`, `threshold`, `max_words`, `device` |
+| extractor | `llm` | `llm`, `entity_types`, `relation_types`, `max_tokens`, `split_qualifiers`, `keep_names`, `drop_study_details` |
+| extractor | `glirel` | `model`, `relation_types`, `threshold`, `skip_negated`, `neighbours_only`, `split_qualifiers`, `keep_names`, `drop_study_details`, `device` |
 | linker | `none` | none |
 | linker | `embedding` | `embedder`, `threshold`, `name_weight`, `same_type`, `context_window`, `max_context_chars` |
 | linker | `embedding` (ontologies) | `ontologies` (top level), `ontology_threshold`, `unmatched`, `cache_dir` |
@@ -444,6 +454,52 @@ takes no object qualifier: one that repeats it ("reduces" + DECREASED) is
 dropped by the extractor and ignored in signs, one that contradicts it leaves
 the sign unknown. Discovery multiplies the signs along a path to get its
 effect.
+
+## Entities first: GLiNER and GLiREL
+
+An LLM extractor does several jobs in one call. With the `gliner` extra
+(`pip install -e ".[gliner]"`), some of them can be done by small local
+models and rules instead:
+
+| Job | `extractor: llm` alone | `entities: gliner` + `extractor: llm` | `extractor: glirel` |
+|---|---|---|---|
+| Find and type entities | LLM | GLiNER | GLiNER (added by default) |
+| Relations and their verb | LLM | LLM, between the given entities | GLiREL, within a sentence |
+| Direction, passives | LLM + rules | LLM + rules | rules (first named is the subject; "is caused by" turns it) |
+| Denied statements ("did not reduce") | LLM | LLM | NegEx-style rules |
+| Qualifiers ("high X") | LLM + rules | LLM + rules | rules |
+| Study details out of the graph | LLM + rules | LLM + rules | rules |
+| Abbreviations ("EPA") | pipeline rule (Schwartz–Hearst), for every extractor | | |
+| Cost | LLM call per chunk | shorter LLM answers | none, runs offline |
+
+**Hybrid** (`entities: gliner` with the LLM extractor): GLiNER finds the
+entities, with exact spans, and the LLM is given the list and only finds the
+relations between them. Names come out the same every run, which helps
+linking, and the answer is shorter.
+
+**Local** (`extractor: glirel`): GLiREL scores how well each predicate in
+`relation_types` fits each pair of entities in a sentence. It names the verb
+well but barely tells the two directions apart and often prefers the wrong
+pair, so rules decide: the entity named first is the subject unless the
+sentence is passive between them, only neighbouring entities are related
+(entities listed together, "A and B inhibit C", count as one), denied
+statements are skipped, and a state word before an entity becomes its
+qualifier. Its scores are low; the default `threshold` is 0.1. It is a
+baseline to compare against the LLM: it misses relations across sentences
+and "A lowers B and prevents C" (A to C).
+
+```yaml
+entities: gliner            # model: Ihor/gliner-biomed-base-v1.0 by default
+extractor:
+  name: glirel              # model: jackboyla/glirel-large-v0
+  relation_types: [TREATS, CAUSES, REDUCES, INCREASES, INHIBITS, WORSENS]
+sink: networkx
+```
+
+The models are downloaded from Hugging Face on first use (about 0.8 GB for
+GLiNER-BioMed base; about 2.7 GB for GLiREL, which also fetches its
+DeBERTa-v3-large base model). Each is loaded once per process. With ontologies, their types become
+GLiNER's labels.
 
 ## Semantic chunking
 

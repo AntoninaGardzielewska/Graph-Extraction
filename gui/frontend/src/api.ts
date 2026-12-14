@@ -128,7 +128,7 @@ export const discover = (
 
 /** A block spec, as in the YAML configs: {"name": "paragraphs", "max_chars": 4000}. */
 export type Spec = { name: string; [option: string]: unknown }
-export type PipelineConfig = { profiler?: Spec; chunker?: Spec; extractor?: Spec; linker?: Spec; ontologies?: Spec[] }
+export type PipelineConfig = { profiler?: Spec; chunker?: Spec; entities?: Spec; extractor?: Spec; linker?: Spec; ontologies?: Spec[] }
 
 export type ParamInfo = {
   name: string
