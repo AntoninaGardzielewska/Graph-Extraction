@@ -169,6 +169,8 @@ def test_discover_api():
     assert describe(report.paths) == ["fish oil -REDUCES-> blood viscosity -WORSENS-> Raynaud's disease  => may alleviate"]
     assert report.graph.sources == ["A", "B"]
     assert "fish oil" in report.summary()
+    assert report.insights.connectors[0].node == "blood viscosity"  # the only node both sources share
+    assert "Key connectors" in report.summary()
 
 
 def test_discover_settings_and_errors():

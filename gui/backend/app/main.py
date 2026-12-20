@@ -17,7 +17,7 @@ from graph_extraction.core.registry import REGISTER, build
 # A source's study parameters and score; main.Source below is a Discover input.
 from graph_extraction.core.sources import Source as SourceRecord
 from graph_extraction.core.types import Extraction
-from graph_extraction.discovery import DiscoveredPath, discover
+from graph_extraction.discovery import DiscoveredPath, Insights, discover
 from graph_extraction.tracking import ExperimentTracker, pipeline_tracking_params
 
 from . import json_sink  # noqa: F401  (registers the "json" sink)
@@ -256,6 +256,7 @@ class DiscoverResponse(BaseModel):
     sources: list[str]
     profiles: list[SourceRecord] = Field(default_factory=list)  # each source's study parameters and score
     paths: list[DiscoveredPath]
+    insights: Insights | None = None  # clusters, bottlenecks, connectors, consensus, disputes
 
 
 def _model_pipeline(model_option: ModelOption, effort: str | None) -> dict[str, Any]:
@@ -316,7 +317,9 @@ def _discover(req: DiscoverRequest, config: dict[str, Any]) -> DiscoverResponse:
                 "path_count": len(report.paths),
             }
         )
-        return DiscoverResponse(graph=graph, sources=g.sources, profiles=list(g.profiles.values()), paths=report.paths)
+        return DiscoverResponse(
+            graph=graph, sources=g.sources, profiles=list(g.profiles.values()), paths=report.paths, insights=report.insights
+        )
 
 
 @app.post("/api/discover", response_model=DiscoverResponse)

@@ -133,7 +133,7 @@ class DiscoverTests(unittest.TestCase):
 
     def test_discover_builds_pipeline_and_converts_graph(self):
         from graph_extraction.core.types import Entity, Relation
-        from graph_extraction.discovery import DiscoveryConfig, DiscoveryReport, SourceGraph, find_paths
+        from graph_extraction.discovery import DiscoveryConfig, DiscoveryReport, SourceGraph, analyze_graph, find_paths
 
         graph = SourceGraph()
         graph.add("A", "Fish oil reduces viscosity.", main.Extraction(
@@ -142,7 +142,9 @@ class DiscoverTests(unittest.TestCase):
         graph.add("B", "Viscosity worsens Raynaud's.", main.Extraction(
             entities=[Entity(name="Viscosity", type="PHENOTYPE"), Entity(name="Raynaud's", type="DISEASE")],
             relations=[Relation(subject="Viscosity", predicate="WORSENS", object="Raynaud's")]))
-        report = DiscoveryReport(settings=DiscoveryConfig(), graph=graph, paths=find_paths(graph))
+        report = DiscoveryReport(
+            settings=DiscoveryConfig(), graph=graph, paths=find_paths(graph), insights=analyze_graph(graph)
+        )
         tracker = Mock()
         tracker.run.return_value = nullcontext(tracker)
 
@@ -166,6 +168,8 @@ class DiscoverTests(unittest.TestCase):
             ],
         )
         self.assertEqual(len(response.paths), 1)
+        self.assertEqual(response.insights.single_source, 2)
+        self.assertEqual(response.insights.connectors[0].node, "viscosity")
         tracker.run.assert_called_once_with("gui-discovery")
         self.assertNotIn("Fish oil", repr(tracker.mock_calls))  # no text logged
 
@@ -283,7 +287,7 @@ class SourceEvidenceTests(unittest.TestCase):
         # Source and the request's Source model would fail here.
         from graph_extraction.core.sources import Source as SourceRecord
         from graph_extraction.core.types import Entity, Relation
-        from graph_extraction.discovery import DiscoveryConfig, DiscoveryReport, SourceGraph, find_paths
+        from graph_extraction.discovery import DiscoveryConfig, DiscoveryReport, SourceGraph, analyze_graph, find_paths
 
         g = SourceGraph()
         g.add_source(SourceRecord(name="A", score=12.0))

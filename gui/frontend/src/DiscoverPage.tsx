@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react'
 import { discover, type Catalog, type CheckResult, type DiscoverResponse, type DiscoveredPath, type PipelineConfig } from './api'
 import GraphView from './GraphView'
+import InsightsPanel, { type InsightPick } from './InsightsPanel'
 import { EXAMPLES, type Example } from './examples'
 import ModeTabs, { type Mode } from './ModeTabs'
 import PipelineSummary from './PipelineSummary'
 import SourcesPanel from './SourcesPanel'
-import { assignCurvature, fromJSON, linkLabel, qualifierMark, sourceColor, typeColor, type Graph, type Link } from './graph'
+import { assignCurvature, clusterColor, edgeKey, endId, fromJSON, linkKey, linkLabel, qualifierMark, sourceColor, typeColor, type Graph, type Link, type Node } from './graph'
 
 type Source = { name: string; text: string }
 
@@ -42,6 +43,9 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
   const [result, setResult] = useState<DiscoverResponse | null>(null)
   const [graph, setGraph] = useState<Graph>(EMPTY)
   const [picked, setPicked] = useState<number | null>(null)
+  const [view, setView] = useState<'paths' | 'insights'>('paths')
+  const [insightPick, setInsightPick] = useState<InsightPick | null>(null)
+  const [byCluster, setByCluster] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [fitSignal, setFitSignal] = useState(0)
   const abortRef = useRef<AbortController | null>(null)
@@ -67,6 +71,7 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
       setResult(res)
       setGraph(assignCurvature(fromJSON(res.graph)))
       setPicked(res.paths.length ? 0 : null)
+      setInsightPick(null)
       setSelected(null)
       setTimeout(() => setFitSignal((n) => n + 1), 1200)
     } catch (e) {
@@ -77,10 +82,25 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
   }
 
   const path = picked !== null ? result?.paths[picked] : undefined
-  const highlight = useMemo(
-    () => (path ? { nodes: new Set(path.nodes.map((n) => n.name)), links: new Set(path.hops.map(hopKey)) } : null),
-    [path],
-  )
+  const highlight = useMemo(() => {
+    if (insightPick) {
+      const nodes = new Set(insightPick.nodes)
+      const links = new Set(insightPick.links.map(edgeKey))
+      // An area lights up with the relations inside it.
+      if (insightPick.areas)
+        for (const l of graph.links) if (nodes.has(endId(l.source)) && nodes.has(endId(l.target))) links.add(linkKey(l))
+      return { nodes, links }
+    }
+    return path ? { nodes: new Set(path.nodes.map((n) => n.name)), links: new Set(path.hops.map(hopKey)) } : null
+  }, [path, insightPick, graph])
+  const clusterOf = useMemo(() => {
+    const m = new Map<string, number>()
+    result?.insights?.clusters.forEach((c, i) => c.nodes.forEach((n) => m.set(n, i)))
+    return m
+  }, [result])
+  const nodeColor = byCluster
+    ? (n: Node) => (clusterOf.has(n.id) ? clusterColor(clusterOf.get(n.id)!) : '#cbd5e1')
+    : undefined
   const order = result?.sources ?? []
   // Edges from one source take its colour; edges several sources share are dark.
   const linkColor = (l: Link) =>
@@ -99,6 +119,7 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
     setResult(null)
     setGraph(EMPTY)
     setPicked(null)
+    setInsightPick(null)
     setSelected(null)
   }
 
@@ -214,21 +235,52 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
               ))}
               <span className="chip"><i style={{ background: '#334155' }} />several</span>
               <span className="chip dashed">disputed</span>
+              <span className="chip" title="How many sources state the relation">
+                <i className="count-disc">2</i>sources stating it
+              </span>
             </div>
 
             <SourcesPanel sources={result.profiles ?? []} colorOf={(name) => sourceColor(order, name)} />
 
-            {result.paths.length === 0 && (
+            <div className="view-tabs" role="tablist">
+              <button role="tab" aria-selected={view === 'paths'} className={view === 'paths' ? 'active' : ''} onClick={() => setView('paths')}>
+                Paths <span className="muted">{result.paths.length}</span>
+              </button>
+              <button role="tab" aria-selected={view === 'insights'} className={view === 'insights' ? 'active' : ''} onClick={() => setView('insights')}>
+                Insights{' '}
+                {!!result.insights?.bottlenecks.length && (
+                  <span className="muted">{result.insights.bottlenecks.length} bottleneck{result.insights.bottlenecks.length === 1 ? '' : 's'}</span>
+                )}
+              </button>
+            </div>
+
+            {view === 'insights' && result.insights && (
+              <InsightsPanel
+                insights={result.insights}
+                picked={insightPick?.key ?? null}
+                onPick={(p) => {
+                  setInsightPick(p)
+                  if (p) setPicked(null)
+                }}
+                byCluster={byCluster}
+                onByCluster={setByCluster}
+              />
+            )}
+
+            {view === 'paths' && result.paths.length === 0 && (
               <div className="details muted">
                 No path joins these sources. They may not share an entity, or name it differently; an embedding
                 linker in the pipeline config merges synonyms.
               </div>
             )}
 
-            <div className="paths">
+            {view === 'paths' && <div className="paths">
               {result.paths.map((p, i) => (
                 <div key={i} className={`path ${picked === i ? 'picked' : ''}`}>
-                  <button className="chain" onClick={() => setPicked(picked === i ? null : i)} aria-expanded={picked === i}>
+                  <button className="chain" onClick={() => {
+                      setPicked(picked === i ? null : i)
+                      setInsightPick(null)
+                    }} aria-expanded={picked === i}>
                     {p.nodes.map((n, j) => (
                       <span key={j}>
                         {j > 0 && (
@@ -274,7 +326,7 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
                   )}
                 </div>
               ))}
-            </div>
+            </div>}
           </>
         )}
       </aside>
@@ -291,6 +343,7 @@ export default function DiscoverPage({ pipeline, catalog, check, ready, backendE
           fitSignal={fitSignal}
           highlight={highlight}
           linkColorOf={linkColor}
+          nodeColorOf={nodeColor}
           emptyMessage={<p>Add two or more sources and press <b>▶ Find paths</b>.</p>}
         />
       </main>

@@ -136,6 +136,21 @@ sources repeat parts of them.
 | + Add source / ✕ | Up to 10 sources; each needs a unique name |
 | Max hops | Longest path, in relations (2 = a → b → c) |
 | Click a path | Highlight it on the graph and show, for every hop, the source and sentence it came from |
+| Paths / Insights | Switch the list between cross-source paths and what the graph says about the state of knowledge |
+| Click an insight | Highlight it: a cluster or both sides of a bottleneck with the relations inside, a connector, a relation |
+| Colour nodes by cluster | Colour entities by knowledge cluster instead of type |
+
+Every relation carries a small disc with **how many sources state it**
+(dark from 2 up; hover the relation for their names), so "fish oil reduces
+blood viscosity" said by three articles shows a 3. This also works on the
+Extract tab when you add texts to the current graph.
+
+**Insights** lists knowledge clusters, **bottlenecks** (two clusters joined by
+a single relation, marked "the only route" when nothing else connects them and
+"one source" when a single article states it: where knowledge is thin and
+worth investigating), unconnected areas, key connectors, the best-supported
+relations and disputes (main README, "Insights"). The example "A bottleneck
+between two fields" shows one.
 
 Relations are coloured by the source that states them (dark when several
 sources do), drawn thicker the stronger their evidence, and dashed when

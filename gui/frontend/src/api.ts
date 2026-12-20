@@ -109,7 +109,39 @@ export type DiscoveredPath = {
   /** chain a→b→c; shared_target a→b←c; common_cause a←b→c; mixed. */
   shape: 'chain' | 'shared_target' | 'common_cause' | 'mixed'
 }
-export type DiscoverResponse = { graph: GraphJSON; sources: string[]; profiles: Source[]; paths: DiscoveredPath[] }
+/** A relation by display names, as the graph draws it. */
+export type EdgeRef = {
+  subject: string
+  predicate: string
+  object: string
+  subject_qualifier: string | null
+  object_qualifier: string | null
+  sources: string[]
+  disputed: boolean
+  prevails: boolean | null
+}
+/** A group of entities: a cluster or one side of a bottleneck. */
+export type Area = { nodes: string[]; sources: string[]; cluster: number | null }
+export type Bottleneck = { areas: [Area, Area]; links: EdgeRef[]; sources: string[]; bridge: boolean }
+export type Connector = { node: string; type: string; betweenness: number; degree: number; clusters: number; sources: string[] }
+export type Dispute = { subject: string; object: string; edges: EdgeRef[] }
+export type Insights = {
+  clusters: Area[]
+  bottlenecks: Bottleneck[]
+  islands: Area[]
+  connectors: Connector[]
+  consensus: EdgeRef[]
+  single_source: number
+  disputes: Dispute[]
+}
+
+export type DiscoverResponse = {
+  graph: GraphJSON
+  sources: string[]
+  profiles: Source[]
+  paths: DiscoveredPath[]
+  insights?: Insights | null
+}
 export type DiscoverOptions = { maxHops: number }
 
 export const discover = (

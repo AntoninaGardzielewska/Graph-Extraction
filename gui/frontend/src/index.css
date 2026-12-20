@@ -283,3 +283,34 @@ button.link:hover:not(:disabled) { text-decoration: underline; }
   .panel { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
   .canvas { height: 70vh; }
 }
+
+/* -- Discover: paths / insights ------------------------------------------ */
+.view-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.view-tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 10px; font-weight: 500; }
+.view-tabs button.active { border-bottom-color: var(--accent); color: var(--accent); }
+.view-tabs button .muted { font-weight: 400; font-size: 11px; margin-left: 4px; }
+
+.insights { display: flex; flex-direction: column; gap: 6px; }
+.insights section { display: flex; flex-direction: column; gap: 4px; }
+.insights h3 { display: flex; align-items: center; gap: 6px; }
+.insights h3 .toggle { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; display: flex; gap: 4px; align-items: center; }
+.insights .small, .small { font-size: 12px; margin: 0 0 2px; }
+.insight {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; text-align: left; position: relative;
+  padding: 6px 8px; font-size: 13px; line-height: 1.4; overflow: hidden;
+}
+.insight.picked { border-color: var(--accent); background: #eef2ff; }
+.insight .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.insight .areas { width: 100%; }
+.insight .path-meta { width: 100%; }
+.insight .bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent); opacity: .5; }
+.insight .weaker { opacity: .6; text-decoration: line-through; text-decoration-color: #dc2626; }
+.insight-edge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.insight-edge code { color: #b45309; font-size: 12px; }
+.count, .count-disc {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; background: #94a3b8; color: #fff; font-size: 10px; font-weight: 600; font-style: normal;
+}
+.count.many { background: #0f172a; }
+.chip .count-disc { background: #0f172a; width: auto; height: 16px; }
+.insight > .grow { flex: 1; min-width: 0; }

@@ -352,6 +352,41 @@ leaves the effect empty. The effect is a hypothesis built from the sign of
 each claim, not a finding: dose, size of effect and other pathways can change
 it.
 
+## Insights: bottlenecks, connectors, consensus
+
+Besides paths, `discover` reports what the merged graph says about the state
+of knowledge (`report.insights`, printed after the paths, and in the JSON
+report). Arrow direction is ignored here.
+
+| Insight | What it is | Use it to |
+|---|---|---|
+| Knowledge clusters | Groups of entities the sources relate densely to each other (Louvain communities, edges weighted by how many sources state them) | See which fields or topics the sources cover |
+| **Bottlenecks** | Two clusters joined by a single relation (`max_links`, default 1), or one relation whose removal splits the graph ("the only route"). Marked when one source alone states it | Find where knowledge is thin: the sources say a lot inside each area and little about how they connect. Worth a literature search or an experiment |
+| Unconnected areas | Clusters with no relation at all to the rest | Spot topics the sources never link |
+| Key connectors | Entities on many shortest routes between others (betweenness centrality), with how many clusters they touch | Find the concepts that tie the areas together |
+| Best-supported relations | Relations stated by several sources, most first; and how many rest on a single source | Separate consensus from one-off claims |
+| Disputes | Pairs that sources relate with opposite effects (see "Sources and evidence") | Review contradictions |
+
+```
+1 bottleneck (areas joined by little evidence; worth investigating)
+  raynaud's disease, vasospasm, blood viscosity (+2)  <->  atherosclerosis, fish oil, triglycerides (+1)
+      only via fish oil -REDUCES-> blood viscosity [1 source]  (a bridge: the only route)
+```
+
+Tune it in the config:
+
+```yaml
+discovery:
+  insights:
+    min_cluster_size: 3   # smaller groups aren't areas of knowledge
+    max_links: 1          # clusters joined by at most this many relations are a bottleneck
+    resolution: 1.0       # higher: more, smaller clusters
+    top_connectors: 10
+    top_consensus: 20
+```
+
+From Python, `analyze_graph(graph)` works on any `SourceGraph`.
+
 ## Sources and evidence
 
 Every input is a **source**: a file on the command line (named after the

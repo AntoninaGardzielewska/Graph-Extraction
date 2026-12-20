@@ -1,5 +1,5 @@
 import type { LinkObject, NodeObject } from 'react-force-graph-2d'
-import type { GraphJSON } from './api'
+import type { EdgeRef, GraphJSON } from './api'
 
 export type Node = NodeObject<{ id: string; type: string; sources?: string[] }>
 export type Link = LinkObject<
@@ -97,3 +97,11 @@ export function assignCurvature(g: Graph): Graph {
   }
   return g
 }
+
+/** Key of a relation from the backend's insights, as ``linkKey`` of its link. */
+export const edgeKey = (e: EdgeRef) =>
+  `${e.subject}|${e.predicate}|${e.object}|${e.subject_qualifier ?? ''}|${e.object_qualifier ?? ''}`
+
+/** Colour per knowledge cluster. */
+const CLUSTER_PALETTE = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#0891b2', '#db2777', '#ca8a04', '#4f46e5', '#059669', '#dc2626']
+export const clusterColor = (i: number) => CLUSTER_PALETTE[i % CLUSTER_PALETTE.length]

@@ -1,17 +1,19 @@
-"""Run the pipeline over several sources and report cross-source paths."""
+"""Run the pipeline over several sources and report cross-source paths and
+what the merged graph says about the state of knowledge (insights)."""
 
 import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ..core.config import load_config
 from ..core.pipeline import Pipeline
 from ..core.registry import ConfigError
 from ..stages.sink import memory as _memory  # noqa: F401  (registers the "memory" sink)
 from .graph import SourceGraph
+from .insights import InsightOptions, Insights, analyze_graph
 from .paths import DiscoveredPath, PathOptions, find_paths
 
 log = logging.getLogger(__name__)
@@ -23,12 +25,14 @@ class DiscoveryConfig(PathOptions):
     model_config = ConfigDict(extra="forbid")
 
     output: Path | None = None  # JSON report path
+    insights: InsightOptions = Field(default_factory=InsightOptions)
 
 
 class DiscoveryReport(BaseModel):
     settings: DiscoveryConfig
     graph: SourceGraph
     paths: list[DiscoveredPath]
+    insights: Insights | None = None
 
     def summary(self, max_paths: int = 20) -> str:
         g = self.graph
@@ -49,6 +53,8 @@ class DiscoveryReport(BaseModel):
                 lines.append(f"      {hop.subject} -{hop.label()}-> {hop.object}   [{', '.join(hop.sources)}]")
         if len(self.paths) > max_paths:
             lines.append(f"\n  ... {len(self.paths) - max_paths} more in the JSON report")
+        if self.insights:
+            lines.append("\n" + self.insights.summary())
         return "\n".join(lines)
 
     def write(self, path: str | Path | None = None) -> Path:
@@ -101,7 +107,9 @@ def discover(
     with Pipeline.from_config({**cfg, "sink": "memory"}) as pipeline:
         graph = build_graph(pipeline, texts)
     graph.analyze(s.min_source_score)
-    report = DiscoveryReport(settings=s, graph=graph, paths=find_paths(graph, s))
+    report = DiscoveryReport(
+        settings=s, graph=graph, paths=find_paths(graph, s), insights=analyze_graph(graph, s.insights)
+    )
     if s.output:
         report.write()
     return report

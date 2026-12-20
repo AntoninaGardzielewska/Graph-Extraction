@@ -129,6 +129,44 @@ export const EXAMPLES: Example[] = [
     maxHops: 2,
   },
   {
+    id: 'bottleneck',
+    title: 'A bottleneck between two fields',
+    tags: ['insights', 'bottleneck', 'consensus'],
+    description:
+      'Two lipid papers and two Raynaud\'s papers form two dense clusters; one short note on fish oil and blood viscosity is the only link between them. Open Insights: the bottleneck rests on that single source, so the connection between the fields is where evidence is thin. Edges stated by both lipid papers carry a dark "2".',
+    sources: [
+      {
+        name: 'Lipids 1',
+        text:
+          'Fish oil lowers triglycerides. High triglycerides promote atherosclerosis. ' +
+          'Statins reduce LDL cholesterol, and high LDL cholesterol causes atherosclerosis.',
+      },
+      {
+        name: 'Lipids 2',
+        text:
+          'Fish oil lowers triglycerides. Statins reduce LDL cholesterol. ' +
+          'Statins also reduce triglycerides, and fish oil reduces atherosclerosis progression in some studies.',
+      },
+      {
+        name: 'Raynaud 1',
+        text:
+          'Cold exposure triggers vasospasm. Vasospasm causes Raynaud\'s disease attacks. ' +
+          'Nifedipine reduces vasospasm and treats Raynaud\'s disease.',
+      },
+      {
+        name: 'Raynaud 2',
+        text:
+          'Emotional stress triggers vasospasm. High blood viscosity worsens Raynaud\'s disease. ' +
+          'Nifedipine treats Raynaud\'s disease.',
+      },
+      {
+        name: 'Short note',
+        text: 'Fish oil reduces blood viscosity.',
+      },
+    ],
+    maxHops: 3,
+  },
+  {
     id: 'conflict',
     title: 'Conflicting evidence',
     tags: ['disputes', 'strength', 'made-up drug'],
