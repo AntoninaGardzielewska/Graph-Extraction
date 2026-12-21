@@ -141,6 +141,11 @@ With `match: fuzzy` the fuzzy scores are used. As in eval, a ratio with a
 zero denominator is 0. Keep a separate test set for final evaluation;
 repeated tuning against the same benchmark can overfit it.
 
+A worked example on a real gold set is in
+[experiments/bioredirect](./experiments/bioredirect/REPORT.md): three pipelines
+(local GLiNER + GLiREL, Haiku, and the hybrid) tuned on BioREDirect, with the
+figures and what the search found.
+
 Each benchmark YAML contains an `examples` list. Every example needs `text`,
 `entities` (`name`, `type`), and `relations` (`subject`, `predicate`, `object`).
 The selected search values are written into `optimization.output_config`.

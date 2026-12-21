@@ -1,0 +1,3710 @@
+{
+ "documents": [
+  "15000256",
+  "15111599",
+  "15233872",
+  "15464247",
+  "15485686",
+  "15668505",
+  "15818664",
+  "15824163",
+  "15987266",
+  "16046395",
+  "16112787",
+  "16116131",
+  "16252083",
+  "16330669",
+  "16428827",
+  "16820346",
+  "16840830",
+  "16970763",
+  "17166870",
+  "17491223",
+  "17879945",
+  "18399341",
+  "18441470",
+  "18457324",
+  "19207031",
+  "19208385",
+  "19353688",
+  "19484664",
+  "19565319",
+  "20534762",
+  "20705401",
+  "20709368",
+  "21126715",
+  "21219851",
+  "21405999",
+  "22369755",
+  "22729903",
+  "23069675",
+  "24114426",
+  "25874935",
+  "26615423",
+  "26847345",
+  "26900322",
+  "27464336",
+  "27798239",
+  "27959387",
+  "27993978",
+  "28068934",
+  "28684635",
+  "28846666"
+ ],
+ "runs": [
+  {
+   "name": "local",
+   "config": {
+    "profiler": "none",
+    "chunker": {
+     "name": "paragraphs"
+    },
+    "linker": "none",
+    "sink": "memory",
+    "entities": {
+     "name": "gliner",
+     "labels": [
+      "GENE_OR_GENE_PRODUCT",
+      "DISEASE_OR_PHENOTYPIC_FEATURE",
+      "CHEMICAL_ENTITY",
+      "SEQUENCE_VARIANT",
+      "ORGANISM_TAXON",
+      "CELL_LINE"
+     ],
+     "threshold": 0.6011736233004651
+    },
+    "extractor": {
+     "name": "glirel",
+     "relation_types": [
+      "ASSOCIATION",
+      "POSITIVE_CORRELATION",
+      "NEGATIVE_CORRELATION",
+      "BIND",
+      "COTREATMENT",
+      "DRUG_INTERACTION",
+      "COMPARISON",
+      "CONVERSION"
+     ],
+     "threshold": 0.39830380453513514,
+     "neighbours_only": false,
+     "skip_negated": true,
+     "drop_study_details": false,
+     "split_qualifiers": false
+    }
+   },
+   "exact": {
+    "entities": {
+     "precision": 0.4575087310826543,
+     "recall": 0.672945205479452,
+     "f1": 0.5446985446985447,
+     "tp": 393,
+     "fp": 466,
+     "fn": 191
+    },
+    "entities_typed": {
+     "precision": 0.420256111757858,
+     "recall": 0.6181506849315068,
+     "f1": 0.5003465003465003,
+     "tp": 361,
+     "fp": 498,
+     "fn": 223
+    },
+    "relations": {
+     "precision": 0.09859154929577464,
+     "recall": 0.015730337078651686,
+     "f1": 0.027131782945736434,
+     "tp": 7,
+     "fp": 64,
+     "fn": 438
+    },
+    "relations_unlabeled": {
+     "precision": 0.11764705882352941,
+     "recall": 0.017977528089887642,
+     "f1": 0.031189083820662766,
+     "tp": 8,
+     "fp": 60,
+     "fn": 437
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.16666666666666666,
+       "recall": 0.5,
+       "f1": 0.25,
+       "tp": 7,
+       "fp": 35,
+       "fn": 7
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.3,
+       "recall": 0.5294117647058824,
+       "f1": 0.3829787234042553,
+       "tp": 45,
+       "fp": 105,
+       "fn": 40
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.5133928571428571,
+       "recall": 0.6804733727810651,
+       "f1": 0.5852417302798982,
+       "tp": 115,
+       "fp": 109,
+       "fn": 54
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.6212121212121212,
+       "recall": 0.6577540106951871,
+       "f1": 0.638961038961039,
+       "tp": 123,
+       "fp": 75,
+       "fn": 64
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.25510204081632654,
+       "recall": 0.44642857142857145,
+       "f1": 0.3246753246753247,
+       "tp": 25,
+       "fp": 73,
+       "fn": 31
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.3129251700680272,
+       "recall": 0.6301369863013698,
+       "f1": 0.41818181818181815,
+       "tp": 46,
+       "fp": 101,
+       "fn": 27
+      }
+     },
+     "micro": {
+      "precision": 0.420256111757858,
+      "recall": 0.6181506849315068,
+      "f1": 0.5003465003465003,
+      "tp": 361,
+      "fp": 498,
+      "fn": 223
+     },
+     "macro": {
+      "precision": 0.3615498093176665,
+      "recall": 0.5740341176520126,
+      "f1": 0.4333397725837225
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.1076923076923077,
+       "recall": 0.027237354085603113,
+       "f1": 0.043478260869565216,
+       "tp": 7,
+       "fp": 58,
+       "fn": 250
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 0,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 4,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 2,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 0,
+       "fn": 58
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 0,
+       "fn": 128
+      }
+     },
+     "micro": {
+      "precision": 0.09859154929577464,
+      "recall": 0.015730337078651686,
+      "f1": 0.027131782945736434,
+      "tp": 7,
+      "fp": 64,
+      "fn": 438
+     },
+     "macro": {
+      "precision": 0.026923076923076925,
+      "recall": 0.006809338521400778,
+      "f1": 0.010869565217391304
+     }
+    },
+    "typing": {
+     "accuracy": 0.9185750636132316,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 115,
+       "CELL_LINE": 1,
+       "CHEMICAL_ENTITY": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 25
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 123,
+       "CHEMICAL_ENTITY": 22,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "SEQUENCE_VARIANT": 3
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 46
+      },
+      "CHEMICAL_ENTITY": {
+       "CHEMICAL_ENTITY": 45,
+       "GENE_OR_GENE_PRODUCT": 3,
+       "SEQUENCE_VARIANT": 1
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 7
+      }
+     }
+    }
+   },
+   "fuzzy": {
+    "entities": {
+     "precision": 0.470314318975553,
+     "recall": 0.6917808219178082,
+     "f1": 0.5599445599445599,
+     "tp": 404,
+     "fp": 455,
+     "fn": 180
+    },
+    "entities_typed": {
+     "precision": 0.42956926658905703,
+     "recall": 0.6318493150684932,
+     "f1": 0.5114345114345115,
+     "tp": 369,
+     "fp": 490,
+     "fn": 215
+    },
+    "relations": {
+     "precision": 0.09859154929577464,
+     "recall": 0.015730337078651686,
+     "f1": 0.027131782945736434,
+     "tp": 7,
+     "fp": 64,
+     "fn": 438
+    },
+    "relations_unlabeled": {
+     "precision": 0.11764705882352941,
+     "recall": 0.017977528089887642,
+     "f1": 0.031189083820662766,
+     "tp": 8,
+     "fp": 60,
+     "fn": 437
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.23809523809523808,
+       "recall": 0.7142857142857143,
+       "f1": 0.35714285714285715,
+       "tp": 10,
+       "fp": 32,
+       "fn": 4
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.30666666666666664,
+       "recall": 0.5411764705882353,
+       "f1": 0.39148936170212767,
+       "tp": 46,
+       "fp": 104,
+       "fn": 39
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.5223214285714286,
+       "recall": 0.6923076923076923,
+       "f1": 0.5954198473282443,
+       "tp": 117,
+       "fp": 107,
+       "fn": 52
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.6313131313131313,
+       "recall": 0.6684491978609626,
+       "f1": 0.6493506493506493,
+       "tp": 125,
+       "fp": 73,
+       "fn": 62
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.25510204081632654,
+       "recall": 0.44642857142857145,
+       "f1": 0.3246753246753247,
+       "tp": 25,
+       "fp": 73,
+       "fn": 31
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.3129251700680272,
+       "recall": 0.6301369863013698,
+       "f1": 0.41818181818181815,
+       "tp": 46,
+       "fp": 101,
+       "fn": 27
+      }
+     },
+     "micro": {
+      "precision": 0.42956926658905703,
+      "recall": 0.6318493150684932,
+      "f1": 0.5114345114345115,
+      "tp": 369,
+      "fp": 490,
+      "fn": 215
+     },
+     "macro": {
+      "precision": 0.3777372792551364,
+      "recall": 0.615464105462091,
+      "f1": 0.4560433097301702
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.1076923076923077,
+       "recall": 0.027237354085603113,
+       "f1": 0.043478260869565216,
+       "tp": 7,
+       "fp": 58,
+       "fn": 250
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 0,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 4,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 2,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 0,
+       "fn": 58
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 0,
+       "fn": 128
+      }
+     },
+     "micro": {
+      "precision": 0.09859154929577464,
+      "recall": 0.015730337078651686,
+      "f1": 0.027131782945736434,
+      "tp": 7,
+      "fp": 64,
+      "fn": 438
+     },
+     "macro": {
+      "precision": 0.026923076923076925,
+      "recall": 0.006809338521400778,
+      "f1": 0.010869565217391304
+     }
+    },
+    "typing": {
+     "accuracy": 0.9133663366336634,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 117,
+       "CELL_LINE": 2,
+       "CHEMICAL_ENTITY": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 25
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 125,
+       "CHEMICAL_ENTITY": 22,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "SEQUENCE_VARIANT": 4
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 46
+      },
+      "CHEMICAL_ENTITY": {
+       "CHEMICAL_ENTITY": 46,
+       "GENE_OR_GENE_PRODUCT": 4,
+       "SEQUENCE_VARIANT": 1
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 10
+      }
+     }
+    }
+   },
+   "documents": [
+    {
+     "id": "15000256",
+     "entities_typed_f1": 0.47058823529411764,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 0,
+     "seconds": 1.81
+    },
+    {
+     "id": "15111599",
+     "entities_typed_f1": 0.42857142857142855,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 0,
+     "seconds": 1.67
+    },
+    {
+     "id": "15233872",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 0,
+     "seconds": 1.7
+    },
+    {
+     "id": "15464247",
+     "entities_typed_f1": 0.45454545454545453,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 0,
+     "seconds": 1.92
+    },
+    {
+     "id": "15485686",
+     "entities_typed_f1": 0.2926829268292683,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 18,
+     "predicted_relations": 0,
+     "seconds": 2.15
+    },
+    {
+     "id": "15668505",
+     "entities_typed_f1": 0.64,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 0,
+     "seconds": 2.09
+    },
+    {
+     "id": "15818664",
+     "entities_typed_f1": 0.24242424242424243,
+     "relations_f1": 0.11764705882352941,
+     "relations_unlabeled_f1": 0.13333333333333333,
+     "gold_relations": 10,
+     "predicted_relations": 7,
+     "seconds": 2.79
+    },
+    {
+     "id": "15824163",
+     "entities_typed_f1": 0.3157894736842105,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 1,
+     "seconds": 2.62
+    },
+    {
+     "id": "15987266",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 1,
+     "seconds": 2.38
+    },
+    {
+     "id": "16046395",
+     "entities_typed_f1": 0.3333333333333333,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 3,
+     "predicted_relations": 0,
+     "seconds": 2.07
+    },
+    {
+     "id": "16112787",
+     "entities_typed_f1": 0.6,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 15,
+     "predicted_relations": 0,
+     "seconds": 1.73
+    },
+    {
+     "id": "16116131",
+     "entities_typed_f1": 0.6,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 0,
+     "seconds": 0.37
+    },
+    {
+     "id": "16252083",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 0,
+     "seconds": 2.29
+    },
+    {
+     "id": "16330669",
+     "entities_typed_f1": 0.5714285714285714,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 1,
+     "seconds": 2.49
+    },
+    {
+     "id": "16428827",
+     "entities_typed_f1": 0.6,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 10,
+     "predicted_relations": 0,
+     "seconds": 2.18
+    },
+    {
+     "id": "16820346",
+     "entities_typed_f1": 0.43478260869565216,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 0,
+     "seconds": 2.11
+    },
+    {
+     "id": "16840830",
+     "entities_typed_f1": 0.10526315789473684,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 2,
+     "seconds": 2.63
+    },
+    {
+     "id": "16970763",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.15384615384615385,
+     "relations_unlabeled_f1": 0.15384615384615385,
+     "gold_relations": 6,
+     "predicted_relations": 7,
+     "seconds": 2.84
+    },
+    {
+     "id": "17166870",
+     "entities_typed_f1": 0.46153846153846156,
+     "relations_f1": 0.125,
+     "relations_unlabeled_f1": 0.13333333333333333,
+     "gold_relations": 7,
+     "predicted_relations": 9,
+     "seconds": 2.36
+    },
+    {
+     "id": "17491223",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 0,
+     "seconds": 1.15
+    },
+    {
+     "id": "17879945",
+     "entities_typed_f1": 0.43243243243243246,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 10,
+     "predicted_relations": 0,
+     "seconds": 2.65
+    },
+    {
+     "id": "18399341",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 0,
+     "seconds": 0.51
+    },
+    {
+     "id": "18441470",
+     "entities_typed_f1": 0.8,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 0,
+     "seconds": 0.91
+    },
+    {
+     "id": "18457324",
+     "entities_typed_f1": 0.4117647058823529,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 15,
+     "predicted_relations": 1,
+     "seconds": 3.3
+    },
+    {
+     "id": "19207031",
+     "entities_typed_f1": 0.10526315789473684,
+     "relations_f1": 0.4,
+     "relations_unlabeled_f1": 0.4,
+     "gold_relations": 2,
+     "predicted_relations": 3,
+     "seconds": 3.35
+    },
+    {
+     "id": "19208385",
+     "entities_typed_f1": 0.5833333333333334,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 0,
+     "seconds": 2.32
+    },
+    {
+     "id": "19353688",
+     "entities_typed_f1": 0.56,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 4,
+     "seconds": 3.09
+    },
+    {
+     "id": "19484664",
+     "entities_typed_f1": 0.27586206896551724,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 0,
+     "seconds": 2.61
+    },
+    {
+     "id": "19565319",
+     "entities_typed_f1": 0.6363636363636364,
+     "relations_f1": 0.2222222222222222,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 11,
+     "predicted_relations": 7,
+     "seconds": 2.4
+    },
+    {
+     "id": "20534762",
+     "entities_typed_f1": 0.5,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 12,
+     "predicted_relations": 0,
+     "seconds": 1.8
+    },
+    {
+     "id": "20705401",
+     "entities_typed_f1": 0.6976744186046512,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 19,
+     "predicted_relations": 2,
+     "seconds": 2.84
+    },
+    {
+     "id": "20709368",
+     "entities_typed_f1": 0.625,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 0,
+     "seconds": 2.35
+    },
+    {
+     "id": "21126715",
+     "entities_typed_f1": 0.42424242424242425,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 3,
+     "seconds": 2.02
+    },
+    {
+     "id": "21219851",
+     "entities_typed_f1": 0.5384615384615384,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 0,
+     "seconds": 2.13
+    },
+    {
+     "id": "21405999",
+     "entities_typed_f1": 0.5333333333333333,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 15,
+     "predicted_relations": 0,
+     "seconds": 2.62
+    },
+    {
+     "id": "22369755",
+     "entities_typed_f1": 0.75,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 32,
+     "predicted_relations": 0,
+     "seconds": 2.55
+    },
+    {
+     "id": "22729903",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.36363636363636365,
+     "gold_relations": 6,
+     "predicted_relations": 5,
+     "seconds": 2.39
+    },
+    {
+     "id": "23069675",
+     "entities_typed_f1": 0.5652173913043478,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 14,
+     "predicted_relations": 0,
+     "seconds": 3.32
+    },
+    {
+     "id": "24114426",
+     "entities_typed_f1": 0.5555555555555556,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 0,
+     "seconds": 1.44
+    },
+    {
+     "id": "25874935",
+     "entities_typed_f1": 0.2702702702702703,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 8,
+     "predicted_relations": 0,
+     "seconds": 2.28
+    },
+    {
+     "id": "26615423",
+     "entities_typed_f1": 0.32432432432432434,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 0,
+     "seconds": 2.67
+    },
+    {
+     "id": "26847345",
+     "entities_typed_f1": 0.47368421052631576,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 11,
+     "predicted_relations": 0,
+     "seconds": 1.98
+    },
+    {
+     "id": "26900322",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 1,
+     "seconds": 2.02
+    },
+    {
+     "id": "27464336",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 13,
+     "predicted_relations": 0,
+     "seconds": 2.35
+    },
+    {
+     "id": "27798239",
+     "entities_typed_f1": 0.42857142857142855,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 15,
+     "predicted_relations": 0,
+     "seconds": 2.44
+    },
+    {
+     "id": "27959387",
+     "entities_typed_f1": 0.7857142857142857,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 31,
+     "predicted_relations": 6,
+     "seconds": 3.04
+    },
+    {
+     "id": "27993978",
+     "entities_typed_f1": 0.7272727272727273,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 0,
+     "seconds": 1.32
+    },
+    {
+     "id": "28068934",
+     "entities_typed_f1": 0.7777777777777778,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 0,
+     "seconds": 1.73
+    },
+    {
+     "id": "28684635",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 8,
+     "predicted_relations": 0,
+     "seconds": 1.83
+    },
+    {
+     "id": "28846666",
+     "entities_typed_f1": 0.5230769230769231,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 37,
+     "predicted_relations": 11,
+     "seconds": 3.62
+    }
+   ],
+   "seconds_per_doc": 2.224534715901245,
+   "params": {
+    "entities.threshold": 0.6011736233004651,
+    "extractor.threshold": 0.39830380453513514,
+    "extractor.neighbours_only": false,
+    "extractor.skip_negated": true,
+    "extractor.drop_study_details": false,
+    "extractor.split_qualifiers": false
+   }
+  },
+  {
+   "name": "plain",
+   "config": {
+    "profiler": "none",
+    "chunker": {
+     "name": "paragraphs"
+    },
+    "linker": "none",
+    "sink": "memory",
+    "entities": "none",
+    "extractor": {
+     "name": "llm",
+     "llm": {
+      "name": "anthropic",
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+     },
+     "entity_types": [
+      "GENE_OR_GENE_PRODUCT",
+      "DISEASE_OR_PHENOTYPIC_FEATURE",
+      "CHEMICAL_ENTITY",
+      "SEQUENCE_VARIANT",
+      "ORGANISM_TAXON",
+      "CELL_LINE"
+     ],
+     "relation_types": [
+      "ASSOCIATION",
+      "POSITIVE_CORRELATION",
+      "NEGATIVE_CORRELATION",
+      "BIND",
+      "COTREATMENT",
+      "DRUG_INTERACTION",
+      "COMPARISON",
+      "CONVERSION"
+     ],
+     "drop_study_details": false,
+     "split_qualifiers": true
+    }
+   },
+   "exact": {
+    "entities": {
+     "precision": 0.5901926444833625,
+     "recall": 0.577054794520548,
+     "f1": 0.5835497835497836,
+     "tp": 337,
+     "fp": 234,
+     "fn": 247
+    },
+    "entities_typed": {
+     "precision": 0.5726795096322241,
+     "recall": 0.559931506849315,
+     "f1": 0.5662337662337662,
+     "tp": 327,
+     "fp": 244,
+     "fn": 257
+    },
+    "relations": {
+     "precision": 0.2805194805194805,
+     "recall": 0.24269662921348314,
+     "f1": 0.26024096385542167,
+     "tp": 108,
+     "fp": 277,
+     "fn": 337
+    },
+    "relations_unlabeled": {
+     "precision": 0.37866666666666665,
+     "recall": 0.31910112359550563,
+     "f1": 0.3463414634146341,
+     "tp": 142,
+     "fp": 233,
+     "fn": 303
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.5,
+       "recall": 0.6428571428571429,
+       "f1": 0.5625,
+       "tp": 9,
+       "fp": 9,
+       "fn": 5
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.6,
+       "recall": 0.5294117647058824,
+       "f1": 0.5625,
+       "tp": 45,
+       "fp": 30,
+       "fn": 40
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.6075949367088608,
+       "recall": 0.5680473372781065,
+       "f1": 0.5871559633027523,
+       "tp": 96,
+       "fp": 62,
+       "fn": 73
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.7486033519553073,
+       "recall": 0.7165775401069518,
+       "f1": 0.73224043715847,
+       "tp": 134,
+       "fp": 45,
+       "fn": 53
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.6363636363636364,
+       "recall": 0.125,
+       "f1": 0.208955223880597,
+       "tp": 7,
+       "fp": 4,
+       "fn": 49
+      },
+      "OTHER": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 42,
+       "fn": 0
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.4090909090909091,
+       "recall": 0.4931506849315068,
+       "f1": 0.4472049689440994,
+       "tp": 36,
+       "fp": 52,
+       "fn": 37
+      }
+     },
+     "micro": {
+      "precision": 0.5726795096322241,
+      "recall": 0.559931506849315,
+      "f1": 0.5662337662337662,
+      "tp": 327,
+      "fp": 244,
+      "fn": 257
+     },
+     "macro": {
+      "precision": 0.5836088056864522,
+      "recall": 0.5125074116465984,
+      "f1": 0.5167594322143197
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.18048780487804877,
+       "recall": 0.14396887159533073,
+       "f1": 0.16017316017316016,
+       "tp": 37,
+       "fp": 168,
+       "fn": 220
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 3,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 8,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 5,
+       "fn": 0
+      },
+      "COTREATMENT": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 3,
+       "fn": 0
+      },
+      "DRUG_INTERACTION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 2,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.47619047619047616,
+       "recall": 0.5172413793103449,
+       "f1": 0.49586776859504134,
+       "tp": 30,
+       "fp": 33,
+       "fn": 28
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.4270833333333333,
+       "recall": 0.3203125,
+       "f1": 0.36607142857142855,
+       "tp": 41,
+       "fp": 55,
+       "fn": 87
+      }
+     },
+     "micro": {
+      "precision": 0.2805194805194805,
+      "recall": 0.24269662921348314,
+      "f1": 0.26024096385542167,
+      "tp": 108,
+      "fp": 277,
+      "fn": 337
+     },
+     "macro": {
+      "precision": 0.27094040360046456,
+      "recall": 0.2453806877264189,
+      "f1": 0.2555280893349075
+     }
+    },
+    "typing": {
+     "accuracy": 0.9703264094955489,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 96
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 134,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "CHEMICAL_ENTITY": 7
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 36
+      },
+      "CHEMICAL_ENTITY": {
+       "ORGANISM_TAXON": 1,
+       "CHEMICAL_ENTITY": 45,
+       "GENE_OR_GENE_PRODUCT": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 7
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 9
+      }
+     }
+    }
+   },
+   "fuzzy": {
+    "entities": {
+     "precision": 0.6112084063047285,
+     "recall": 0.5976027397260274,
+     "f1": 0.6043290043290044,
+     "tp": 349,
+     "fp": 222,
+     "fn": 235
+    },
+    "entities_typed": {
+     "precision": 0.5936952714535902,
+     "recall": 0.5804794520547946,
+     "f1": 0.587012987012987,
+     "tp": 339,
+     "fp": 232,
+     "fn": 245
+    },
+    "relations": {
+     "precision": 0.2935064935064935,
+     "recall": 0.2539325842696629,
+     "f1": 0.27228915662650605,
+     "tp": 113,
+     "fp": 272,
+     "fn": 332
+    },
+    "relations_unlabeled": {
+     "precision": 0.3973333333333333,
+     "recall": 0.3348314606741573,
+     "f1": 0.36341463414634145,
+     "tp": 149,
+     "fp": 226,
+     "fn": 296
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.6111111111111112,
+       "recall": 0.7857142857142857,
+       "f1": 0.6875,
+       "tp": 11,
+       "fp": 7,
+       "fn": 3
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.6,
+       "recall": 0.5294117647058824,
+       "f1": 0.5625,
+       "tp": 45,
+       "fp": 30,
+       "fn": 40
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.6329113924050633,
+       "recall": 0.591715976331361,
+       "f1": 0.6116207951070336,
+       "tp": 100,
+       "fp": 58,
+       "fn": 69
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.7597765363128491,
+       "recall": 0.7272727272727273,
+       "f1": 0.7431693989071039,
+       "tp": 136,
+       "fp": 43,
+       "fn": 51
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.6363636363636364,
+       "recall": 0.125,
+       "f1": 0.208955223880597,
+       "tp": 7,
+       "fp": 4,
+       "fn": 49
+      },
+      "OTHER": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 42,
+       "fn": 0
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.45454545454545453,
+       "recall": 0.547945205479452,
+       "f1": 0.4968944099378882,
+       "tp": 40,
+       "fp": 48,
+       "fn": 33
+      }
+     },
+     "micro": {
+      "precision": 0.5936952714535902,
+      "recall": 0.5804794520547946,
+      "f1": 0.587012987012987,
+      "tp": 339,
+      "fp": 232,
+      "fn": 245
+     },
+     "macro": {
+      "precision": 0.6157846884563524,
+      "recall": 0.5511766599172847,
+      "f1": 0.5517733046387704
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.1951219512195122,
+       "recall": 0.1556420233463035,
+       "f1": 0.17316017316017315,
+       "tp": 40,
+       "fp": 165,
+       "fn": 217
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 3,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 8,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 5,
+       "fn": 0
+      },
+      "COTREATMENT": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 3,
+       "fn": 0
+      },
+      "DRUG_INTERACTION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 2,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.47619047619047616,
+       "recall": 0.5172413793103449,
+       "f1": 0.49586776859504134,
+       "tp": 30,
+       "fp": 33,
+       "fn": 28
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.4479166666666667,
+       "recall": 0.3359375,
+       "f1": 0.38392857142857145,
+       "tp": 43,
+       "fp": 53,
+       "fn": 85
+      }
+     },
+     "micro": {
+      "precision": 0.2935064935064935,
+      "recall": 0.2539325842696629,
+      "f1": 0.27228915662650605,
+      "tp": 113,
+      "fp": 272,
+      "fn": 332
+     },
+     "macro": {
+      "precision": 0.2798072735191638,
+      "recall": 0.2522052256641621,
+      "f1": 0.2632391282959465
+     }
+    },
+    "typing": {
+     "accuracy": 0.9713467048710601,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 100
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 40
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 136,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "CHEMICAL_ENTITY": 7
+      },
+      "CHEMICAL_ENTITY": {
+       "ORGANISM_TAXON": 1,
+       "CHEMICAL_ENTITY": 45,
+       "GENE_OR_GENE_PRODUCT": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 7
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 11
+      }
+     }
+    }
+   },
+   "documents": [
+    {
+     "id": "15000256",
+     "entities_typed_f1": 0.46153846153846156,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 7,
+     "seconds": 5.88
+    },
+    {
+     "id": "15111599",
+     "entities_typed_f1": 0.47058823529411764,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.18181818181818182,
+     "gold_relations": 6,
+     "predicted_relations": 5,
+     "seconds": 2.44
+    },
+    {
+     "id": "15233872",
+     "entities_typed_f1": 0.2222222222222222,
+     "relations_f1": 0.10526315789473684,
+     "relations_unlabeled_f1": 0.3157894736842105,
+     "gold_relations": 7,
+     "predicted_relations": 12,
+     "seconds": 4.15
+    },
+    {
+     "id": "15464247",
+     "entities_typed_f1": 0.2222222222222222,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 5,
+     "seconds": 6.99
+    },
+    {
+     "id": "15485686",
+     "entities_typed_f1": 0.5806451612903226,
+     "relations_f1": 0.21428571428571427,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 18,
+     "predicted_relations": 10,
+     "seconds": 7.34
+    },
+    {
+     "id": "15668505",
+     "entities_typed_f1": 0.75,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.4,
+     "gold_relations": 7,
+     "predicted_relations": 3,
+     "seconds": 6.34
+    },
+    {
+     "id": "15818664",
+     "entities_typed_f1": 0.35714285714285715,
+     "relations_f1": 0.1,
+     "relations_unlabeled_f1": 0.10526315789473684,
+     "gold_relations": 10,
+     "predicted_relations": 10,
+     "seconds": 4.18
+    },
+    {
+     "id": "15824163",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 4,
+     "seconds": 5.8
+    },
+    {
+     "id": "15987266",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.2,
+     "gold_relations": 5,
+     "predicted_relations": 5,
+     "seconds": 6.82
+    },
+    {
+     "id": "16046395",
+     "entities_typed_f1": 0.35294117647058826,
+     "relations_f1": 0.2222222222222222,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 3,
+     "predicted_relations": 6,
+     "seconds": 6.0
+    },
+    {
+     "id": "16112787",
+     "entities_typed_f1": 0.64,
+     "relations_f1": 0.6206896551724138,
+     "relations_unlabeled_f1": 0.6896551724137931,
+     "gold_relations": 15,
+     "predicted_relations": 14,
+     "seconds": 4.01
+    },
+    {
+     "id": "16116131",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.4,
+     "gold_relations": 2,
+     "predicted_relations": 3,
+     "seconds": 2.21
+    },
+    {
+     "id": "16252083",
+     "entities_typed_f1": 0.375,
+     "relations_f1": 0.2,
+     "relations_unlabeled_f1": 0.2,
+     "gold_relations": 6,
+     "predicted_relations": 4,
+     "seconds": 2.64
+    },
+    {
+     "id": "16330669",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.1111111111111111,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 7,
+     "predicted_relations": 11,
+     "seconds": 4.33
+    },
+    {
+     "id": "16428827",
+     "entities_typed_f1": 0.7,
+     "relations_f1": 0.4444444444444444,
+     "relations_unlabeled_f1": 0.6666666666666666,
+     "gold_relations": 10,
+     "predicted_relations": 8,
+     "seconds": 3.41
+    },
+    {
+     "id": "16820346",
+     "entities_typed_f1": 0.5,
+     "relations_f1": 0.15384615384615385,
+     "relations_unlabeled_f1": 0.3076923076923077,
+     "gold_relations": 7,
+     "predicted_relations": 6,
+     "seconds": 2.51
+    },
+    {
+     "id": "16840830",
+     "entities_typed_f1": 0.25,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 11,
+     "seconds": 4.5
+    },
+    {
+     "id": "16970763",
+     "entities_typed_f1": 0.8571428571428571,
+     "relations_f1": 0.42857142857142855,
+     "relations_unlabeled_f1": 0.42857142857142855,
+     "gold_relations": 6,
+     "predicted_relations": 8,
+     "seconds": 3.45
+    },
+    {
+     "id": "17166870",
+     "entities_typed_f1": 0.631578947368421,
+     "relations_f1": 0.46153846153846156,
+     "relations_unlabeled_f1": 0.5,
+     "gold_relations": 7,
+     "predicted_relations": 6,
+     "seconds": 3.09
+    },
+    {
+     "id": "17491223",
+     "entities_typed_f1": 0.3076923076923077,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 2,
+     "predicted_relations": 5,
+     "seconds": 2.22
+    },
+    {
+     "id": "17879945",
+     "entities_typed_f1": 0.5333333333333333,
+     "relations_f1": 0.47058823529411764,
+     "relations_unlabeled_f1": 0.5882352941176471,
+     "gold_relations": 10,
+     "predicted_relations": 7,
+     "seconds": 3.37
+    },
+    {
+     "id": "18399341",
+     "entities_typed_f1": 0.25,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.25,
+     "gold_relations": 1,
+     "predicted_relations": 7,
+     "seconds": 3.2
+    },
+    {
+     "id": "18441470",
+     "entities_typed_f1": 0.8,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.8571428571428571,
+     "gold_relations": 4,
+     "predicted_relations": 3,
+     "seconds": 2.97
+    },
+    {
+     "id": "18457324",
+     "entities_typed_f1": 0.5,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.08695652173913043,
+     "gold_relations": 15,
+     "predicted_relations": 8,
+     "seconds": 3.17
+    },
+    {
+     "id": "19207031",
+     "entities_typed_f1": 0.3076923076923077,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 2,
+     "seconds": 2.13
+    },
+    {
+     "id": "19208385",
+     "entities_typed_f1": 0.5555555555555556,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 5,
+     "seconds": 4.36
+    },
+    {
+     "id": "19353688",
+     "entities_typed_f1": 0.7058823529411765,
+     "relations_f1": 0.2222222222222222,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 2,
+     "predicted_relations": 7,
+     "seconds": 6.28
+    },
+    {
+     "id": "19484664",
+     "entities_typed_f1": 0.18181818181818182,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 2,
+     "seconds": 4.51
+    },
+    {
+     "id": "19565319",
+     "entities_typed_f1": 0.9090909090909091,
+     "relations_f1": 0.42105263157894735,
+     "relations_unlabeled_f1": 0.7368421052631579,
+     "gold_relations": 11,
+     "predicted_relations": 8,
+     "seconds": 3.29
+    },
+    {
+     "id": "20534762",
+     "entities_typed_f1": 0.46153846153846156,
+     "relations_f1": 0.1,
+     "relations_unlabeled_f1": 0.1,
+     "gold_relations": 12,
+     "predicted_relations": 8,
+     "seconds": 3.3
+    },
+    {
+     "id": "20705401",
+     "entities_typed_f1": 0.5882352941176471,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 19,
+     "predicted_relations": 7,
+     "seconds": 3.32
+    },
+    {
+     "id": "20709368",
+     "entities_typed_f1": 0.2857142857142857,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 2,
+     "seconds": 4.49
+    },
+    {
+     "id": "21126715",
+     "entities_typed_f1": 0.6206896551724138,
+     "relations_f1": 0.14285714285714285,
+     "relations_unlabeled_f1": 0.15384615384615385,
+     "gold_relations": 7,
+     "predicted_relations": 7,
+     "seconds": 3.73
+    },
+    {
+     "id": "21219851",
+     "entities_typed_f1": 0.36363636363636365,
+     "relations_f1": 0.16666666666666666,
+     "relations_unlabeled_f1": 0.16666666666666666,
+     "gold_relations": 6,
+     "predicted_relations": 6,
+     "seconds": 2.94
+    },
+    {
+     "id": "21405999",
+     "entities_typed_f1": 0.5263157894736842,
+     "relations_f1": 0.3157894736842105,
+     "relations_unlabeled_f1": 0.3157894736842105,
+     "gold_relations": 15,
+     "predicted_relations": 4,
+     "seconds": 5.72
+    },
+    {
+     "id": "22369755",
+     "entities_typed_f1": 0.896551724137931,
+     "relations_f1": 0.7777777777777778,
+     "relations_unlabeled_f1": 0.7777777777777778,
+     "gold_relations": 32,
+     "predicted_relations": 22,
+     "seconds": 5.46
+    },
+    {
+     "id": "22729903",
+     "entities_typed_f1": 0.5,
+     "relations_f1": 0.15384615384615385,
+     "relations_unlabeled_f1": 0.15384615384615385,
+     "gold_relations": 6,
+     "predicted_relations": 7,
+     "seconds": 3.0
+    },
+    {
+     "id": "23069675",
+     "entities_typed_f1": 0.625,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.34782608695652173,
+     "gold_relations": 14,
+     "predicted_relations": 11,
+     "seconds": 3.91
+    },
+    {
+     "id": "24114426",
+     "entities_typed_f1": 0.7,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.75,
+     "gold_relations": 4,
+     "predicted_relations": 4,
+     "seconds": 2.56
+    },
+    {
+     "id": "25874935",
+     "entities_typed_f1": 0.43243243243243246,
+     "relations_f1": 0.47058823529411764,
+     "relations_unlabeled_f1": 0.5,
+     "gold_relations": 8,
+     "predicted_relations": 9,
+     "seconds": 4.08
+    },
+    {
+     "id": "26615423",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.5,
+     "relations_unlabeled_f1": 0.5,
+     "gold_relations": 6,
+     "predicted_relations": 6,
+     "seconds": 6.63
+    },
+    {
+     "id": "26847345",
+     "entities_typed_f1": 0.7333333333333333,
+     "relations_f1": 0.7,
+     "relations_unlabeled_f1": 0.7,
+     "gold_relations": 11,
+     "predicted_relations": 9,
+     "seconds": 7.31
+    },
+    {
+     "id": "26900322",
+     "entities_typed_f1": 0.46153846153846156,
+     "relations_f1": 0.2222222222222222,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 5,
+     "predicted_relations": 4,
+     "seconds": 2.51
+    },
+    {
+     "id": "27464336",
+     "entities_typed_f1": 0.5925925925925926,
+     "relations_f1": 0.5,
+     "relations_unlabeled_f1": 0.5625,
+     "gold_relations": 13,
+     "predicted_relations": 19,
+     "seconds": 6.21
+    },
+    {
+     "id": "27798239",
+     "entities_typed_f1": 0.6896551724137931,
+     "relations_f1": 0.2857142857142857,
+     "relations_unlabeled_f1": 0.35714285714285715,
+     "gold_relations": 15,
+     "predicted_relations": 13,
+     "seconds": 8.4
+    },
+    {
+     "id": "27959387",
+     "entities_typed_f1": 0.8181818181818182,
+     "relations_f1": 0.4090909090909091,
+     "relations_unlabeled_f1": 0.45454545454545453,
+     "gold_relations": 31,
+     "predicted_relations": 13,
+     "seconds": 7.19
+    },
+    {
+     "id": "27993978",
+     "entities_typed_f1": 0.6153846153846154,
+     "relations_f1": 0.26666666666666666,
+     "relations_unlabeled_f1": 0.3076923076923077,
+     "gold_relations": 5,
+     "predicted_relations": 10,
+     "seconds": 3.65
+    },
+    {
+     "id": "28068934",
+     "entities_typed_f1": 0.75,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.2,
+     "gold_relations": 5,
+     "predicted_relations": 6,
+     "seconds": 2.15
+    },
+    {
+     "id": "28684635",
+     "entities_typed_f1": 0.35714285714285715,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.21052631578947367,
+     "gold_relations": 8,
+     "predicted_relations": 11,
+     "seconds": 4.23
+    },
+    {
+     "id": "28846666",
+     "entities_typed_f1": 0.5666666666666667,
+     "relations_f1": 0.11538461538461539,
+     "relations_unlabeled_f1": 0.11538461538461539,
+     "gold_relations": 37,
+     "predicted_relations": 15,
+     "seconds": 5.4
+    }
+   ],
+   "seconds_per_doc": 4.354949774240376,
+   "params": {
+    "extractor.llm.effort": "low",
+    "extractor.drop_study_details": false,
+    "extractor.split_qualifiers": true
+   }
+  },
+  {
+   "name": "hybrid",
+   "config": {
+    "profiler": "none",
+    "chunker": {
+     "name": "paragraphs"
+    },
+    "linker": "none",
+    "sink": "memory",
+    "entities": {
+     "name": "gliner",
+     "labels": [
+      "GENE_OR_GENE_PRODUCT",
+      "DISEASE_OR_PHENOTYPIC_FEATURE",
+      "CHEMICAL_ENTITY",
+      "SEQUENCE_VARIANT",
+      "ORGANISM_TAXON",
+      "CELL_LINE"
+     ],
+     "threshold": 0.5
+    },
+    "extractor": {
+     "name": "llm",
+     "llm": {
+      "name": "anthropic",
+      "model": "claude-haiku-5-5",
+      "effort": "low"
+     },
+     "entity_types": [
+      "GENE_OR_GENE_PRODUCT",
+      "DISEASE_OR_PHENOTYPIC_FEATURE",
+      "CHEMICAL_ENTITY",
+      "SEQUENCE_VARIANT",
+      "ORGANISM_TAXON",
+      "CELL_LINE"
+     ],
+     "relation_types": [
+      "ASSOCIATION",
+      "POSITIVE_CORRELATION",
+      "NEGATIVE_CORRELATION",
+      "BIND",
+      "COTREATMENT",
+      "DRUG_INTERACTION",
+      "COMPARISON",
+      "CONVERSION"
+     ],
+     "drop_study_details": false,
+     "split_qualifiers": true
+    }
+   },
+   "exact": {
+    "entities": {
+     "precision": 0.42339544513457555,
+     "recall": 0.7003424657534246,
+     "f1": 0.5277419354838709,
+     "tp": 409,
+     "fp": 557,
+     "fn": 175
+    },
+    "entities_typed": {
+     "precision": 0.38405797101449274,
+     "recall": 0.6352739726027398,
+     "f1": 0.47870967741935483,
+     "tp": 371,
+     "fp": 595,
+     "fn": 213
+    },
+    "relations": {
+     "precision": 0.19413919413919414,
+     "recall": 0.23820224719101124,
+     "f1": 0.21392532795156408,
+     "tp": 106,
+     "fp": 440,
+     "fn": 339
+    },
+    "relations_unlabeled": {
+     "precision": 0.2607879924953096,
+     "recall": 0.31235955056179776,
+     "f1": 0.2842535787321063,
+     "tp": 139,
+     "fp": 394,
+     "fn": 306
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.14893617021276595,
+       "recall": 0.5,
+       "f1": 0.22950819672131148,
+       "tp": 7,
+       "fp": 40,
+       "fn": 7
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.2647058823529412,
+       "recall": 0.5294117647058824,
+       "f1": 0.35294117647058826,
+       "tp": 45,
+       "fp": 125,
+       "fn": 40
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.4594594594594595,
+       "recall": 0.7041420118343196,
+       "f1": 0.5560747663551402,
+       "tp": 119,
+       "fp": 140,
+       "fn": 50
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.5887850467289719,
+       "recall": 0.6737967914438503,
+       "f1": 0.628428927680798,
+       "tp": 126,
+       "fp": 88,
+       "fn": 61
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.24778761061946902,
+       "recall": 0.5,
+       "f1": 0.33136094674556216,
+       "tp": 28,
+       "fp": 85,
+       "fn": 28
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.2822085889570552,
+       "recall": 0.6301369863013698,
+       "f1": 0.3898305084745763,
+       "tp": 46,
+       "fp": 117,
+       "fn": 27
+      }
+     },
+     "micro": {
+      "precision": 0.38405797101449274,
+      "recall": 0.6352739726027398,
+      "f1": 0.47870967741935483,
+      "tp": 371,
+      "fp": 595,
+      "fn": 213
+     },
+     "macro": {
+      "precision": 0.3319804597217771,
+      "recall": 0.5895812590475703,
+      "f1": 0.4146907537413294
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.1059190031152648,
+       "recall": 0.13229571984435798,
+       "f1": 0.11764705882352941,
+       "tp": 34,
+       "fp": 287,
+       "fn": 223
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 7,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 16,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 12,
+       "fn": 0
+      },
+      "COTREATMENT": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 1,
+       "fn": 0
+      },
+      "DRUG_INTERACTION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 1,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.36065573770491804,
+       "recall": 0.3793103448275862,
+       "f1": 0.3697478991596639,
+       "tp": 22,
+       "fp": 39,
+       "fn": 36
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.3937007874015748,
+       "recall": 0.390625,
+       "f1": 0.39215686274509803,
+       "tp": 50,
+       "fp": 77,
+       "fn": 78
+      }
+     },
+     "micro": {
+      "precision": 0.19413919413919414,
+      "recall": 0.23820224719101124,
+      "f1": 0.21392532795156408,
+      "tp": 106,
+      "fp": 440,
+      "fn": 339
+     },
+     "macro": {
+      "precision": 0.21506888205543942,
+      "recall": 0.22555776616798603,
+      "f1": 0.21988795518207283
+     }
+    },
+    "typing": {
+     "accuracy": 0.9070904645476773,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 119,
+       "CELL_LINE": 1,
+       "CHEMICAL_ENTITY": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 28
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 126,
+       "CHEMICAL_ENTITY": 25,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "SEQUENCE_VARIANT": 5
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 46
+      },
+      "CHEMICAL_ENTITY": {
+       "CHEMICAL_ENTITY": 45,
+       "GENE_OR_GENE_PRODUCT": 3,
+       "SEQUENCE_VARIANT": 2
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 7
+      }
+     }
+    }
+   },
+   "fuzzy": {
+    "entities": {
+     "precision": 0.4358178053830228,
+     "recall": 0.7208904109589042,
+     "f1": 0.5432258064516129,
+     "tp": 421,
+     "fp": 545,
+     "fn": 163
+    },
+    "entities_typed": {
+     "precision": 0.39337474120082816,
+     "recall": 0.6506849315068494,
+     "f1": 0.49032258064516127,
+     "tp": 380,
+     "fp": 586,
+     "fn": 204
+    },
+    "relations": {
+     "precision": 0.19597069597069597,
+     "recall": 0.24044943820224718,
+     "f1": 0.21594349142280525,
+     "tp": 107,
+     "fp": 439,
+     "fn": 338
+    },
+    "relations_unlabeled": {
+     "precision": 0.2626641651031895,
+     "recall": 0.3146067415730337,
+     "f1": 0.28629856850715746,
+     "tp": 140,
+     "fp": 393,
+     "fn": 305
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.2127659574468085,
+       "recall": 0.7142857142857143,
+       "f1": 0.32786885245901637,
+       "tp": 10,
+       "fp": 37,
+       "fn": 4
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.27058823529411763,
+       "recall": 0.5411764705882353,
+       "f1": 0.3607843137254902,
+       "tp": 46,
+       "fp": 124,
+       "fn": 39
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.47104247104247104,
+       "recall": 0.7218934911242604,
+       "f1": 0.5700934579439252,
+       "tp": 122,
+       "fp": 137,
+       "fn": 47
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.5981308411214953,
+       "recall": 0.6844919786096256,
+       "f1": 0.6384039900249376,
+       "tp": 128,
+       "fp": 86,
+       "fn": 59
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.24778761061946902,
+       "recall": 0.5,
+       "f1": 0.33136094674556216,
+       "tp": 28,
+       "fp": 85,
+       "fn": 28
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.2822085889570552,
+       "recall": 0.6301369863013698,
+       "f1": 0.3898305084745763,
+       "tp": 46,
+       "fp": 117,
+       "fn": 27
+      }
+     },
+     "micro": {
+      "precision": 0.39337474120082816,
+      "recall": 0.6506849315068494,
+      "f1": 0.49032258064516127,
+      "tp": 380,
+      "fp": 586,
+      "fn": 204
+     },
+     "macro": {
+      "precision": 0.34708728408023615,
+      "recall": 0.6319974401515343,
+      "f1": 0.43639034489558465
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.1059190031152648,
+       "recall": 0.13229571984435798,
+       "f1": 0.11764705882352941,
+       "tp": 34,
+       "fp": 287,
+       "fn": 223
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 7,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 16,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 12,
+       "fn": 0
+      },
+      "COTREATMENT": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 1,
+       "fn": 0
+      },
+      "DRUG_INTERACTION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 1,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.3770491803278688,
+       "recall": 0.39655172413793105,
+       "f1": 0.3865546218487395,
+       "tp": 23,
+       "fp": 38,
+       "fn": 35
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.3937007874015748,
+       "recall": 0.390625,
+       "f1": 0.39215686274509803,
+       "tp": 50,
+       "fp": 77,
+       "fn": 78
+      }
+     },
+     "micro": {
+      "precision": 0.19597069597069597,
+      "recall": 0.24044943820224718,
+      "f1": 0.21594349142280525,
+      "tp": 107,
+      "fp": 439,
+      "fn": 338
+     },
+     "macro": {
+      "precision": 0.2191672427111771,
+      "recall": 0.22986811099557225,
+      "f1": 0.22408963585434175
+     }
+    },
+    "typing": {
+     "accuracy": 0.9026128266033254,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 122,
+       "CELL_LINE": 2,
+       "CHEMICAL_ENTITY": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 28
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 128,
+       "CHEMICAL_ENTITY": 25,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "SEQUENCE_VARIANT": 6
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 46
+      },
+      "CHEMICAL_ENTITY": {
+       "CHEMICAL_ENTITY": 46,
+       "GENE_OR_GENE_PRODUCT": 4,
+       "SEQUENCE_VARIANT": 2
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 10
+      }
+     }
+    }
+   },
+   "documents": [
+    {
+     "id": "15000256",
+     "entities_typed_f1": 0.42105263157894735,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 9,
+     "seconds": 3.11
+    },
+    {
+     "id": "15111599",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.47058823529411764,
+     "relations_unlabeled_f1": 0.47058823529411764,
+     "gold_relations": 6,
+     "predicted_relations": 11,
+     "seconds": 8.53
+    },
+    {
+     "id": "15233872",
+     "entities_typed_f1": 0.42105263157894735,
+     "relations_f1": 0.11764705882352941,
+     "relations_unlabeled_f1": 0.23529411764705882,
+     "gold_relations": 7,
+     "predicted_relations": 10,
+     "seconds": 4.38
+    },
+    {
+     "id": "15464247",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 4,
+     "seconds": 8.81
+    },
+    {
+     "id": "15485686",
+     "entities_typed_f1": 0.27906976744186046,
+     "relations_f1": 0.05714285714285714,
+     "relations_unlabeled_f1": 0.17142857142857143,
+     "gold_relations": 18,
+     "predicted_relations": 17,
+     "seconds": 4.66
+    },
+    {
+     "id": "15668505",
+     "entities_typed_f1": 0.5925925925925926,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 2,
+     "seconds": 5.17
+    },
+    {
+     "id": "15818664",
+     "entities_typed_f1": 0.2222222222222222,
+     "relations_f1": 0.10526315789473684,
+     "relations_unlabeled_f1": 0.10526315789473684,
+     "gold_relations": 10,
+     "predicted_relations": 9,
+     "seconds": 9.16
+    },
+    {
+     "id": "15824163",
+     "entities_typed_f1": 0.34782608695652173,
+     "relations_f1": 0.2857142857142857,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 1,
+     "predicted_relations": 6,
+     "seconds": 2.57
+    },
+    {
+     "id": "15987266",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.15384615384615385,
+     "gold_relations": 5,
+     "predicted_relations": 8,
+     "seconds": 4.2
+    },
+    {
+     "id": "16046395",
+     "entities_typed_f1": 0.3225806451612903,
+     "relations_f1": 0.125,
+     "relations_unlabeled_f1": 0.125,
+     "gold_relations": 3,
+     "predicted_relations": 13,
+     "seconds": 4.49
+    },
+    {
+     "id": "16112787",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.5,
+     "relations_unlabeled_f1": 0.5555555555555556,
+     "gold_relations": 15,
+     "predicted_relations": 21,
+     "seconds": 5.84
+    },
+    {
+     "id": "16116131",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.4,
+     "relations_unlabeled_f1": 0.4,
+     "gold_relations": 2,
+     "predicted_relations": 3,
+     "seconds": 4.36
+    },
+    {
+     "id": "16252083",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.14285714285714285,
+     "relations_unlabeled_f1": 0.15384615384615385,
+     "gold_relations": 6,
+     "predicted_relations": 8,
+     "seconds": 2.54
+    },
+    {
+     "id": "16330669",
+     "entities_typed_f1": 0.5333333333333333,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 7,
+     "predicted_relations": 15,
+     "seconds": 8.32
+    },
+    {
+     "id": "16428827",
+     "entities_typed_f1": 0.6,
+     "relations_f1": 0.2857142857142857,
+     "relations_unlabeled_f1": 0.38095238095238093,
+     "gold_relations": 10,
+     "predicted_relations": 11,
+     "seconds": 3.96
+    },
+    {
+     "id": "16820346",
+     "entities_typed_f1": 0.4166666666666667,
+     "relations_f1": 0.2857142857142857,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 7,
+     "predicted_relations": 7,
+     "seconds": 3.21
+    },
+    {
+     "id": "16840830",
+     "entities_typed_f1": 0.1,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 17,
+     "seconds": 6.15
+    },
+    {
+     "id": "16970763",
+     "entities_typed_f1": 0.6470588235294118,
+     "relations_f1": 0.2857142857142857,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 6,
+     "predicted_relations": 15,
+     "seconds": 4.19
+    },
+    {
+     "id": "17166870",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.10526315789473684,
+     "relations_unlabeled_f1": 0.21052631578947367,
+     "gold_relations": 7,
+     "predicted_relations": 12,
+     "seconds": 3.76
+    },
+    {
+     "id": "17491223",
+     "entities_typed_f1": 0.46153846153846156,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 2,
+     "predicted_relations": 5,
+     "seconds": 6.05
+    },
+    {
+     "id": "17879945",
+     "entities_typed_f1": 0.41025641025641024,
+     "relations_f1": 0.4166666666666667,
+     "relations_unlabeled_f1": 0.5217391304347826,
+     "gold_relations": 10,
+     "predicted_relations": 14,
+     "seconds": 4.54
+    },
+    {
+     "id": "18399341",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.6666666666666666,
+     "gold_relations": 1,
+     "predicted_relations": 2,
+     "seconds": 1.78
+    },
+    {
+     "id": "18441470",
+     "entities_typed_f1": 0.7272727272727273,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.5714285714285714,
+     "gold_relations": 4,
+     "predicted_relations": 4,
+     "seconds": 1.92
+    },
+    {
+     "id": "18457324",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.14814814814814814,
+     "gold_relations": 15,
+     "predicted_relations": 12,
+     "seconds": 2.85
+    },
+    {
+     "id": "19207031",
+     "entities_typed_f1": 0.09523809523809523,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 3,
+     "seconds": 4.35
+    },
+    {
+     "id": "19208385",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 13,
+     "seconds": 4.78
+    },
+    {
+     "id": "19353688",
+     "entities_typed_f1": 0.4827586206896552,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.18181818181818182,
+     "gold_relations": 2,
+     "predicted_relations": 9,
+     "seconds": 3.45
+    },
+    {
+     "id": "19484664",
+     "entities_typed_f1": 0.24242424242424243,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 4,
+     "seconds": 7.4
+    },
+    {
+     "id": "19565319",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.3333333333333333,
+     "relations_unlabeled_f1": 0.6666666666666666,
+     "gold_relations": 11,
+     "predicted_relations": 7,
+     "seconds": 3.09
+    },
+    {
+     "id": "20534762",
+     "entities_typed_f1": 0.4827586206896552,
+     "relations_f1": 0.16666666666666666,
+     "relations_unlabeled_f1": 0.16666666666666666,
+     "gold_relations": 12,
+     "predicted_relations": 12,
+     "seconds": 4.34
+    },
+    {
+     "id": "20705401",
+     "entities_typed_f1": 0.6818181818181818,
+     "relations_f1": 0.06666666666666667,
+     "relations_unlabeled_f1": 0.06666666666666667,
+     "gold_relations": 19,
+     "predicted_relations": 11,
+     "seconds": 4.32
+    },
+    {
+     "id": "20709368",
+     "entities_typed_f1": 0.625,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 8,
+     "seconds": 6.9
+    },
+    {
+     "id": "21126715",
+     "entities_typed_f1": 0.42424242424242425,
+     "relations_f1": 0.07142857142857142,
+     "relations_unlabeled_f1": 0.07142857142857142,
+     "gold_relations": 7,
+     "predicted_relations": 21,
+     "seconds": 4.83
+    },
+    {
+     "id": "21219851",
+     "entities_typed_f1": 0.5333333333333333,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 19,
+     "seconds": 4.45
+    },
+    {
+     "id": "21405999",
+     "entities_typed_f1": 0.5806451612903226,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.18181818181818182,
+     "gold_relations": 15,
+     "predicted_relations": 7,
+     "seconds": 5.05
+    },
+    {
+     "id": "22369755",
+     "entities_typed_f1": 0.746268656716418,
+     "relations_f1": 0.7017543859649122,
+     "relations_unlabeled_f1": 0.7017543859649122,
+     "gold_relations": 32,
+     "predicted_relations": 25,
+     "seconds": 5.77
+    },
+    {
+     "id": "22729903",
+     "entities_typed_f1": 0.42105263157894735,
+     "relations_f1": 0.13333333333333333,
+     "relations_unlabeled_f1": 0.26666666666666666,
+     "gold_relations": 6,
+     "predicted_relations": 9,
+     "seconds": 3.71
+    },
+    {
+     "id": "23069675",
+     "entities_typed_f1": 0.5306122448979592,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.2962962962962963,
+     "gold_relations": 14,
+     "predicted_relations": 15,
+     "seconds": 4.68
+    },
+    {
+     "id": "24114426",
+     "entities_typed_f1": 0.5263157894736842,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 1.0,
+     "gold_relations": 4,
+     "predicted_relations": 8,
+     "seconds": 2.55
+    },
+    {
+     "id": "25874935",
+     "entities_typed_f1": 0.24390243902439024,
+     "relations_f1": 0.26666666666666666,
+     "relations_unlabeled_f1": 0.26666666666666666,
+     "gold_relations": 8,
+     "predicted_relations": 7,
+     "seconds": 6.79
+    },
+    {
+     "id": "26615423",
+     "entities_typed_f1": 0.3157894736842105,
+     "relations_f1": 0.3333333333333333,
+     "relations_unlabeled_f1": 0.3333333333333333,
+     "gold_relations": 6,
+     "predicted_relations": 12,
+     "seconds": 6.21
+    },
+    {
+     "id": "26847345",
+     "entities_typed_f1": 0.47619047619047616,
+     "relations_f1": 0.4375,
+     "relations_unlabeled_f1": 0.5625,
+     "gold_relations": 11,
+     "predicted_relations": 21,
+     "seconds": 7.09
+    },
+    {
+     "id": "26900322",
+     "entities_typed_f1": 0.3333333333333333,
+     "relations_f1": 0.2,
+     "relations_unlabeled_f1": 0.2,
+     "gold_relations": 5,
+     "predicted_relations": 5,
+     "seconds": 7.11
+    },
+    {
+     "id": "27464336",
+     "entities_typed_f1": 0.6031746031746031,
+     "relations_f1": 0.6206896551724138,
+     "relations_unlabeled_f1": 0.6896551724137931,
+     "gold_relations": 13,
+     "predicted_relations": 16,
+     "seconds": 5.91
+    },
+    {
+     "id": "27798239",
+     "entities_typed_f1": 0.4666666666666667,
+     "relations_f1": 0.16,
+     "relations_unlabeled_f1": 0.16,
+     "gold_relations": 15,
+     "predicted_relations": 10,
+     "seconds": 4.08
+    },
+    {
+     "id": "27959387",
+     "entities_typed_f1": 0.7586206896551724,
+     "relations_f1": 0.4745762711864407,
+     "relations_unlabeled_f1": 0.5172413793103449,
+     "gold_relations": 31,
+     "predicted_relations": 28,
+     "seconds": 5.83
+    },
+    {
+     "id": "27993978",
+     "entities_typed_f1": 0.5714285714285714,
+     "relations_f1": 0.36363636363636365,
+     "relations_unlabeled_f1": 0.4,
+     "gold_relations": 5,
+     "predicted_relations": 6,
+     "seconds": 6.47
+    },
+    {
+     "id": "28068934",
+     "entities_typed_f1": 0.7,
+     "relations_f1": 0.16666666666666666,
+     "relations_unlabeled_f1": 0.16666666666666666,
+     "gold_relations": 5,
+     "predicted_relations": 7,
+     "seconds": 5.36
+    },
+    {
+     "id": "28684635",
+     "entities_typed_f1": 0.3870967741935484,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.3,
+     "gold_relations": 8,
+     "predicted_relations": 13,
+     "seconds": 4.51
+    },
+    {
+     "id": "28846666",
+     "entities_typed_f1": 0.5,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 37,
+     "predicted_relations": 15,
+     "seconds": 3.11
+    }
+   ],
+   "seconds_per_doc": 4.9333539698802635,
+   "params": {
+    "extractor.llm.effort": "low",
+    "entities.threshold": 0.5,
+    "extractor.drop_study_details": false,
+    "extractor.split_qualifiers": true
+   }
+  },
+  {
+   "name": "local-relations",
+   "config": {
+    "profiler": "none",
+    "chunker": {
+     "name": "paragraphs"
+    },
+    "linker": "none",
+    "sink": "memory",
+    "entities": {
+     "name": "gliner",
+     "labels": [
+      "GENE_OR_GENE_PRODUCT",
+      "DISEASE_OR_PHENOTYPIC_FEATURE",
+      "CHEMICAL_ENTITY",
+      "SEQUENCE_VARIANT",
+      "ORGANISM_TAXON",
+      "CELL_LINE"
+     ],
+     "threshold": 0.5687874679415417
+    },
+    "extractor": {
+     "name": "glirel",
+     "relation_types": [
+      "ASSOCIATION",
+      "POSITIVE_CORRELATION",
+      "NEGATIVE_CORRELATION",
+      "BIND",
+      "COTREATMENT",
+      "DRUG_INTERACTION",
+      "COMPARISON",
+      "CONVERSION"
+     ],
+     "threshold": 0.09217306468589895,
+     "neighbours_only": false,
+     "skip_negated": false,
+     "drop_study_details": false,
+     "split_qualifiers": false
+    }
+   },
+   "exact": {
+    "entities": {
+     "precision": 0.45045045045045046,
+     "recall": 0.684931506849315,
+     "f1": 0.5434782608695652,
+     "tp": 400,
+     "fp": 488,
+     "fn": 184
+    },
+    "entities_typed": {
+     "precision": 0.4099099099099099,
+     "recall": 0.6232876712328768,
+     "f1": 0.4945652173913043,
+     "tp": 364,
+     "fp": 524,
+     "fn": 220
+    },
+    "relations": {
+     "precision": 0.05786873676781934,
+     "recall": 0.1842696629213483,
+     "f1": 0.08807733619763695,
+     "tp": 82,
+     "fp": 1335,
+     "fn": 363
+    },
+    "relations_unlabeled": {
+     "precision": 0.08852213053263316,
+     "recall": 0.2651685393258427,
+     "f1": 0.1327334083239595,
+     "tp": 118,
+     "fp": 1215,
+     "fn": 327
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.1590909090909091,
+       "recall": 0.5,
+       "f1": 0.2413793103448276,
+       "tp": 7,
+       "fp": 37,
+       "fn": 7
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.28662420382165604,
+       "recall": 0.5294117647058824,
+       "f1": 0.371900826446281,
+       "tp": 45,
+       "fp": 112,
+       "fn": 40
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.5043478260869565,
+       "recall": 0.6863905325443787,
+       "f1": 0.581453634085213,
+       "tp": 116,
+       "fp": 114,
+       "fn": 53
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.6029411764705882,
+       "recall": 0.6577540106951871,
+       "f1": 0.629156010230179,
+       "tp": 123,
+       "fp": 81,
+       "fn": 64
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.26732673267326734,
+       "recall": 0.48214285714285715,
+       "f1": 0.34394904458598724,
+       "tp": 27,
+       "fp": 74,
+       "fn": 29
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.3026315789473684,
+       "recall": 0.6301369863013698,
+       "f1": 0.4088888888888889,
+       "tp": 46,
+       "fp": 106,
+       "fn": 27
+      }
+     },
+     "micro": {
+      "precision": 0.4099099099099099,
+      "recall": 0.6232876712328768,
+      "f1": 0.4945652173913043,
+      "tp": 364,
+      "fp": 524,
+      "fn": 220
+     },
+     "macro": {
+      "precision": 0.35382707118179096,
+      "recall": 0.5809726918982792,
+      "f1": 0.42945461909689614
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.059044048734770385,
+       "recall": 0.245136186770428,
+       "f1": 0.09516616314199396,
+       "tp": 63,
+       "fp": 1004,
+       "fn": 194
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 2,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 47,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 10,
+       "fn": 0
+      },
+      "DRUG_INTERACTION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 23,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.06735751295336788,
+       "recall": 0.22413793103448276,
+       "f1": 0.10358565737051793,
+       "tp": 13,
+       "fp": 180,
+       "fn": 45
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.08,
+       "recall": 0.046875,
+       "f1": 0.059113300492610835,
+       "tp": 6,
+       "fp": 69,
+       "fn": 122
+      }
+     },
+     "micro": {
+      "precision": 0.05786873676781934,
+      "recall": 0.1842696629213483,
+      "f1": 0.08807733619763695,
+      "tp": 82,
+      "fp": 1335,
+      "fn": 363
+     },
+     "macro": {
+      "precision": 0.05160039042203457,
+      "recall": 0.1290372794512277,
+      "f1": 0.06446628025128068
+     }
+    },
+    "typing": {
+     "accuracy": 0.91,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 116,
+       "CELL_LINE": 1,
+       "CHEMICAL_ENTITY": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 27
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 123,
+       "CHEMICAL_ENTITY": 24,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "SEQUENCE_VARIANT": 5
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 46
+      },
+      "CHEMICAL_ENTITY": {
+       "CHEMICAL_ENTITY": 45,
+       "GENE_OR_GENE_PRODUCT": 3,
+       "SEQUENCE_VARIANT": 1
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 7
+      }
+     }
+    }
+   },
+   "fuzzy": {
+    "entities": {
+     "precision": 0.46283783783783783,
+     "recall": 0.7037671232876712,
+     "f1": 0.5584239130434783,
+     "tp": 411,
+     "fp": 477,
+     "fn": 173
+    },
+    "entities_typed": {
+     "precision": 0.4189189189189189,
+     "recall": 0.636986301369863,
+     "f1": 0.5054347826086957,
+     "tp": 372,
+     "fp": 516,
+     "fn": 212
+    },
+    "relations": {
+     "precision": 0.05786873676781934,
+     "recall": 0.1842696629213483,
+     "f1": 0.08807733619763695,
+     "tp": 82,
+     "fp": 1335,
+     "fn": 363
+    },
+    "relations_unlabeled": {
+     "precision": 0.08933933933933934,
+     "recall": 0.26741573033707866,
+     "f1": 0.13393359594822735,
+     "tp": 119,
+     "fp": 1213,
+     "fn": 326
+    },
+    "entity_types": {
+     "labels": {
+      "CELL_LINE": {
+       "precision": 0.22727272727272727,
+       "recall": 0.7142857142857143,
+       "f1": 0.3448275862068966,
+       "tp": 10,
+       "fp": 34,
+       "fn": 4
+      },
+      "CHEMICAL_ENTITY": {
+       "precision": 0.2929936305732484,
+       "recall": 0.5411764705882353,
+       "f1": 0.38016528925619836,
+       "tp": 46,
+       "fp": 111,
+       "fn": 39
+      },
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "precision": 0.5130434782608696,
+       "recall": 0.6982248520710059,
+       "f1": 0.5914786967418546,
+       "tp": 118,
+       "fp": 112,
+       "fn": 51
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "precision": 0.6127450980392157,
+       "recall": 0.6684491978609626,
+       "f1": 0.639386189258312,
+       "tp": 125,
+       "fp": 79,
+       "fn": 62
+      },
+      "ORGANISM_TAXON": {
+       "precision": 0.26732673267326734,
+       "recall": 0.48214285714285715,
+       "f1": 0.34394904458598724,
+       "tp": 27,
+       "fp": 74,
+       "fn": 29
+      },
+      "SEQUENCE_VARIANT": {
+       "precision": 0.3026315789473684,
+       "recall": 0.6301369863013698,
+       "f1": 0.4088888888888889,
+       "tp": 46,
+       "fp": 106,
+       "fn": 27
+      }
+     },
+     "micro": {
+      "precision": 0.4189189189189189,
+      "recall": 0.636986301369863,
+      "f1": 0.5054347826086957,
+      "tp": 372,
+      "fp": 516,
+      "fn": 212
+     },
+     "macro": {
+      "precision": 0.3693355409611161,
+      "recall": 0.6224026797083575,
+      "f1": 0.45144928248968963
+     }
+    },
+    "predicates": {
+     "labels": {
+      "ASSOCIATION": {
+       "precision": 0.059044048734770385,
+       "recall": 0.245136186770428,
+       "f1": 0.09516616314199396,
+       "tp": 63,
+       "fp": 1004,
+       "fn": 194
+      },
+      "BIND": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 2,
+       "fn": 2
+      },
+      "COMPARISON": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 47,
+       "fn": 0
+      },
+      "CONVERSION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 10,
+       "fn": 0
+      },
+      "DRUG_INTERACTION": {
+       "precision": 0.0,
+       "recall": 0.0,
+       "f1": 0.0,
+       "tp": 0,
+       "fp": 23,
+       "fn": 0
+      },
+      "NEGATIVE_CORRELATION": {
+       "precision": 0.06735751295336788,
+       "recall": 0.22413793103448276,
+       "f1": 0.10358565737051793,
+       "tp": 13,
+       "fp": 180,
+       "fn": 45
+      },
+      "POSITIVE_CORRELATION": {
+       "precision": 0.08,
+       "recall": 0.046875,
+       "f1": 0.059113300492610835,
+       "tp": 6,
+       "fp": 69,
+       "fn": 122
+      }
+     },
+     "micro": {
+      "precision": 0.05786873676781934,
+      "recall": 0.1842696629213483,
+      "f1": 0.08807733619763695,
+      "tp": 82,
+      "fp": 1335,
+      "fn": 363
+     },
+     "macro": {
+      "precision": 0.05160039042203457,
+      "recall": 0.1290372794512277,
+      "f1": 0.06446628025128068
+     }
+    },
+    "typing": {
+     "accuracy": 0.9051094890510949,
+     "confusion": {
+      "DISEASE_OR_PHENOTYPIC_FEATURE": {
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 118,
+       "CELL_LINE": 2,
+       "CHEMICAL_ENTITY": 1
+      },
+      "ORGANISM_TAXON": {
+       "ORGANISM_TAXON": 27
+      },
+      "GENE_OR_GENE_PRODUCT": {
+       "GENE_OR_GENE_PRODUCT": 125,
+       "CHEMICAL_ENTITY": 24,
+       "DISEASE_OR_PHENOTYPIC_FEATURE": 1,
+       "SEQUENCE_VARIANT": 6
+      },
+      "SEQUENCE_VARIANT": {
+       "SEQUENCE_VARIANT": 46
+      },
+      "CHEMICAL_ENTITY": {
+       "CHEMICAL_ENTITY": 46,
+       "GENE_OR_GENE_PRODUCT": 4,
+       "SEQUENCE_VARIANT": 1
+      },
+      "CELL_LINE": {
+       "CELL_LINE": 10
+      }
+     }
+    }
+   },
+   "documents": [
+    {
+     "id": "15000256",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 0,
+     "seconds": 2.57
+    },
+    {
+     "id": "15111599",
+     "entities_typed_f1": 0.41379310344827586,
+     "relations_f1": 0.4,
+     "relations_unlabeled_f1": 0.4,
+     "gold_relations": 6,
+     "predicted_relations": 9,
+     "seconds": 1.76
+    },
+    {
+     "id": "15233872",
+     "entities_typed_f1": 0.42105263157894735,
+     "relations_f1": 0.07142857142857142,
+     "relations_unlabeled_f1": 0.14814814814814814,
+     "gold_relations": 7,
+     "predicted_relations": 21,
+     "seconds": 2.27
+    },
+    {
+     "id": "15464247",
+     "entities_typed_f1": 0.45454545454545453,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 12,
+     "seconds": 2.1
+    },
+    {
+     "id": "15485686",
+     "entities_typed_f1": 0.2926829268292683,
+     "relations_f1": 0.06666666666666667,
+     "relations_unlabeled_f1": 0.06666666666666667,
+     "gold_relations": 18,
+     "predicted_relations": 12,
+     "seconds": 2.18
+    },
+    {
+     "id": "15668505",
+     "entities_typed_f1": 0.5925925925925926,
+     "relations_f1": 0.14285714285714285,
+     "relations_unlabeled_f1": 0.14285714285714285,
+     "gold_relations": 7,
+     "predicted_relations": 7,
+     "seconds": 2.17
+    },
+    {
+     "id": "15818664",
+     "entities_typed_f1": 0.23529411764705882,
+     "relations_f1": 0.07407407407407407,
+     "relations_unlabeled_f1": 0.08695652173913043,
+     "gold_relations": 10,
+     "predicted_relations": 44,
+     "seconds": 2.86
+    },
+    {
+     "id": "15824163",
+     "entities_typed_f1": 0.3,
+     "relations_f1": 0.09090909090909091,
+     "relations_unlabeled_f1": 0.1,
+     "gold_relations": 1,
+     "predicted_relations": 21,
+     "seconds": 2.73
+    },
+    {
+     "id": "15987266",
+     "entities_typed_f1": 0.5454545454545454,
+     "relations_f1": 0.03333333333333333,
+     "relations_unlabeled_f1": 0.06896551724137931,
+     "gold_relations": 5,
+     "predicted_relations": 55,
+     "seconds": 2.53
+    },
+    {
+     "id": "16046395",
+     "entities_typed_f1": 0.3333333333333333,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 3,
+     "predicted_relations": 26,
+     "seconds": 2.19
+    },
+    {
+     "id": "16112787",
+     "entities_typed_f1": 0.5806451612903226,
+     "relations_f1": 0.14492753623188406,
+     "relations_unlabeled_f1": 0.32142857142857145,
+     "gold_relations": 15,
+     "predicted_relations": 54,
+     "seconds": 2.05
+    },
+    {
+     "id": "16116131",
+     "entities_typed_f1": 0.6,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 4,
+     "seconds": 0.38
+    },
+    {
+     "id": "16252083",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.2222222222222222,
+     "relations_unlabeled_f1": 0.25,
+     "gold_relations": 6,
+     "predicted_relations": 21,
+     "seconds": 2.36
+    },
+    {
+     "id": "16330669",
+     "entities_typed_f1": 0.5714285714285714,
+     "relations_f1": 0.05,
+     "relations_unlabeled_f1": 0.05128205128205128,
+     "gold_relations": 7,
+     "predicted_relations": 33,
+     "seconds": 2.49
+    },
+    {
+     "id": "16428827",
+     "entities_typed_f1": 0.6,
+     "relations_f1": 0.3125,
+     "relations_unlabeled_f1": 0.3870967741935484,
+     "gold_relations": 10,
+     "predicted_relations": 22,
+     "seconds": 2.29
+    },
+    {
+     "id": "16820346",
+     "entities_typed_f1": 0.43478260869565216,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.19047619047619047,
+     "gold_relations": 7,
+     "predicted_relations": 15,
+     "seconds": 2.44
+    },
+    {
+     "id": "16840830",
+     "entities_typed_f1": 0.10526315789473684,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 17,
+     "seconds": 2.27
+    },
+    {
+     "id": "16970763",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.2857142857142857,
+     "relations_unlabeled_f1": 0.2857142857142857,
+     "gold_relations": 6,
+     "predicted_relations": 36,
+     "seconds": 2.4
+    },
+    {
+     "id": "17166870",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.15384615384615385,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 7,
+     "predicted_relations": 32,
+     "seconds": 2.51
+    },
+    {
+     "id": "17491223",
+     "entities_typed_f1": 0.5,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 2,
+     "predicted_relations": 3,
+     "seconds": 1.5
+    },
+    {
+     "id": "17879945",
+     "entities_typed_f1": 0.43243243243243246,
+     "relations_f1": 0.23076923076923078,
+     "relations_unlabeled_f1": 0.32,
+     "gold_relations": 10,
+     "predicted_relations": 16,
+     "seconds": 2.64
+    },
+    {
+     "id": "18399341",
+     "entities_typed_f1": 0.4444444444444444,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 0,
+     "seconds": 0.52
+    },
+    {
+     "id": "18441470",
+     "entities_typed_f1": 0.8,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 1,
+     "seconds": 1.0
+    },
+    {
+     "id": "18457324",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.03773584905660377,
+     "gold_relations": 15,
+     "predicted_relations": 38,
+     "seconds": 3.12
+    },
+    {
+     "id": "19207031",
+     "entities_typed_f1": 0.10526315789473684,
+     "relations_f1": 0.05714285714285714,
+     "relations_unlabeled_f1": 0.11428571428571428,
+     "gold_relations": 2,
+     "predicted_relations": 33,
+     "seconds": 2.7
+    },
+    {
+     "id": "19208385",
+     "entities_typed_f1": 0.6923076923076923,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 5,
+     "predicted_relations": 13,
+     "seconds": 1.57
+    },
+    {
+     "id": "19353688",
+     "entities_typed_f1": 0.56,
+     "relations_f1": 0.21052631578947367,
+     "relations_unlabeled_f1": 0.23529411764705882,
+     "gold_relations": 2,
+     "predicted_relations": 17,
+     "seconds": 2.1
+    },
+    {
+     "id": "19484664",
+     "entities_typed_f1": 0.27586206896551724,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 1,
+     "predicted_relations": 10,
+     "seconds": 2.61
+    },
+    {
+     "id": "19565319",
+     "entities_typed_f1": 0.6363636363636364,
+     "relations_f1": 0.16,
+     "relations_unlabeled_f1": 0.17391304347826086,
+     "gold_relations": 11,
+     "predicted_relations": 14,
+     "seconds": 1.95
+    },
+    {
+     "id": "20534762",
+     "entities_typed_f1": 0.4827586206896552,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 12,
+     "predicted_relations": 0,
+     "seconds": 1.61
+    },
+    {
+     "id": "20705401",
+     "entities_typed_f1": 0.6976744186046512,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 19,
+     "predicted_relations": 16,
+     "seconds": 2.75
+    },
+    {
+     "id": "20709368",
+     "entities_typed_f1": 0.625,
+     "relations_f1": 0.06896551724137931,
+     "relations_unlabeled_f1": 0.06896551724137931,
+     "gold_relations": 4,
+     "predicted_relations": 25,
+     "seconds": 2.32
+    },
+    {
+     "id": "21126715",
+     "entities_typed_f1": 0.42424242424242425,
+     "relations_f1": 0.05,
+     "relations_unlabeled_f1": 0.05263157894736842,
+     "gold_relations": 7,
+     "predicted_relations": 33,
+     "seconds": 2.03
+    },
+    {
+     "id": "21219851",
+     "entities_typed_f1": 0.5384615384615384,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 6,
+     "predicted_relations": 24,
+     "seconds": 2.12
+    },
+    {
+     "id": "21405999",
+     "entities_typed_f1": 0.5806451612903226,
+     "relations_f1": 0.18181818181818182,
+     "relations_unlabeled_f1": 0.18181818181818182,
+     "gold_relations": 15,
+     "predicted_relations": 7,
+     "seconds": 2.02
+    },
+    {
+     "id": "22369755",
+     "entities_typed_f1": 0.75,
+     "relations_f1": 0.011494252873563218,
+     "relations_unlabeled_f1": 0.24390243902439024,
+     "gold_relations": 32,
+     "predicted_relations": 142,
+     "seconds": 2.6
+    },
+    {
+     "id": "22729903",
+     "entities_typed_f1": 0.42105263157894735,
+     "relations_f1": 0.14814814814814814,
+     "relations_unlabeled_f1": 0.2222222222222222,
+     "gold_relations": 6,
+     "predicted_relations": 21,
+     "seconds": 2.42
+    },
+    {
+     "id": "23069675",
+     "entities_typed_f1": 0.5416666666666666,
+     "relations_f1": 0.25,
+     "relations_unlabeled_f1": 0.2647058823529412,
+     "gold_relations": 14,
+     "predicted_relations": 58,
+     "seconds": 3.3
+    },
+    {
+     "id": "24114426",
+     "entities_typed_f1": 0.5555555555555556,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 4,
+     "predicted_relations": 7,
+     "seconds": 1.47
+    },
+    {
+     "id": "25874935",
+     "entities_typed_f1": 0.2631578947368421,
+     "relations_f1": 0.11764705882352941,
+     "relations_unlabeled_f1": 0.25,
+     "gold_relations": 8,
+     "predicted_relations": 9,
+     "seconds": 2.56
+    },
+    {
+     "id": "26615423",
+     "entities_typed_f1": 0.3157894736842105,
+     "relations_f1": 0.12,
+     "relations_unlabeled_f1": 0.1276595744680851,
+     "gold_relations": 6,
+     "predicted_relations": 44,
+     "seconds": 2.56
+    },
+    {
+     "id": "26847345",
+     "entities_typed_f1": 0.46153846153846156,
+     "relations_f1": 0.10526315789473684,
+     "relations_unlabeled_f1": 0.10810810810810811,
+     "gold_relations": 11,
+     "predicted_relations": 27,
+     "seconds": 2.21
+    },
+    {
+     "id": "26900322",
+     "entities_typed_f1": 0.36363636363636365,
+     "relations_f1": 0.07142857142857142,
+     "relations_unlabeled_f1": 0.07142857142857142,
+     "gold_relations": 5,
+     "predicted_relations": 23,
+     "seconds": 2.03
+    },
+    {
+     "id": "27464336",
+     "entities_typed_f1": 0.6333333333333333,
+     "relations_f1": 0.1016949152542373,
+     "relations_unlabeled_f1": 0.10526315789473684,
+     "gold_relations": 13,
+     "predicted_relations": 46,
+     "seconds": 3.06
+    },
+    {
+     "id": "27798239",
+     "entities_typed_f1": 0.42857142857142855,
+     "relations_f1": 0.17142857142857143,
+     "relations_unlabeled_f1": 0.18181818181818182,
+     "gold_relations": 15,
+     "predicted_relations": 20,
+     "seconds": 2.33
+    },
+    {
+     "id": "27959387",
+     "entities_typed_f1": 0.7719298245614035,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.05555555555555555,
+     "gold_relations": 31,
+     "predicted_relations": 79,
+     "seconds": 3.13
+    },
+    {
+     "id": "27993978",
+     "entities_typed_f1": 0.6666666666666666,
+     "relations_f1": 0.3157894736842105,
+     "relations_unlabeled_f1": 0.5,
+     "gold_relations": 5,
+     "predicted_relations": 14,
+     "seconds": 1.28
+    },
+    {
+     "id": "28068934",
+     "entities_typed_f1": 0.7368421052631579,
+     "relations_f1": 0.625,
+     "relations_unlabeled_f1": 0.6666666666666666,
+     "gold_relations": 5,
+     "predicted_relations": 11,
+     "seconds": 1.72
+    },
+    {
+     "id": "28684635",
+     "entities_typed_f1": 0.4,
+     "relations_f1": 0.0,
+     "relations_unlabeled_f1": 0.0,
+     "gold_relations": 8,
+     "predicted_relations": 17,
+     "seconds": 1.82
+    },
+    {
+     "id": "28846666",
+     "entities_typed_f1": 0.5230769230769231,
+     "relations_f1": 0.0163265306122449,
+     "relations_unlabeled_f1": 0.01646090534979424,
+     "gold_relations": 37,
+     "predicted_relations": 208,
+     "seconds": 3.13
+    }
+   ],
+   "seconds_per_doc": 2.214535344161559,
+   "params": {
+    "entities.threshold": 0.5687874679415417,
+    "extractor.threshold": 0.09217306468589895,
+    "extractor.neighbours_only": false,
+    "extractor.skip_negated": false,
+    "extractor.drop_study_details": false,
+    "extractor.split_qualifiers": false
+   }
+  }
+ ]
+}
