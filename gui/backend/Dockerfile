@@ -12,7 +12,9 @@ COPY src ./src
 
 # The backend addon.
 COPY gui/backend/pyproject.toml gui/backend/uv.lock ./gui/backend/
-RUN uv sync --project gui/backend --frozen --no-dev
+# Optional pipeline blocks, installed by default (PyTorch CPU, ~1 GB); EXTRAS="" leaves them out.
+ARG EXTRAS="embeddings ontologies gliner"
+RUN uv sync --project gui/backend --frozen --no-dev $(for e in $EXTRAS; do printf -- '--extra %s ' "$e"; done)
 COPY gui/backend/app ./gui/backend/app
 
 WORKDIR /repo/gui/backend

@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
-import { endId, typeColor, type Graph, type Link, type Node } from './graph'
+import { endId, linkKey, linkLabel, typeColor, type Graph, type Link, type Node } from './graph'
 
 type Props = {
   graph: Graph
@@ -11,12 +11,20 @@ type Props = {
   linkDistance: number
   repulsion: number
   fitSignal: number
+  /** Show only these nodes and links at full strength (e.g. a selected path). */
+  highlight?: { nodes: Set<string>; links: Set<string> } | null
+  /** Colour of an active link (default: slate). */
+  linkColorOf?: (l: Link) => string
+  /** Colour of a node (default: by entity type). */
+  nodeColorOf?: (n: Node) => string
+  emptyMessage?: ReactNode
 }
 
 const BG = '#f8fafc'
 
 export default function GraphView({
   graph, selected, onSelect, search, showLinkLabels, linkDistance, repulsion, fitSignal,
+  highlight, linkColorOf, nodeColorOf, emptyMessage,
 }: Props) {
   const fgRef = useRef<ForceGraphMethods<Node, Link> | undefined>(undefined)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -68,20 +76,25 @@ export default function GraphView({
 
   const isActive = useCallback(
     (id: string) => {
+      if (highlight) return highlight.nodes.has(id)
       if (q && !id.toLowerCase().includes(q)) return false
       if (!focus) return true
       return id === focus || !!neighbours.get(focus)?.has(id)
     },
-    [focus, neighbours, q],
+    [focus, neighbours, q, highlight],
   )
   const linkActive = useCallback(
     (l: Link) => {
+      if (highlight) return highlight.links.has(linkKey(l))
       const s = endId(l.source), t = endId(l.target)
       if (q && !(s.toLowerCase().includes(q) || t.toLowerCase().includes(q))) return false
       return !focus || s === focus || t === focus
     },
-    [focus, q],
+    [focus, q, highlight],
   )
+
+  // Thicker for stronger evidence (summed source scores), on a log scale.
+  const baseWidth = (l: Link) => (l.strength === undefined ? 1 : Math.min(1 + Math.log2(1 + l.strength) * 0.8, 6))
 
   const radius = useCallback((n: Node) => 5 + Math.sqrt(degree.get(n.id) ?? 0) * 2.5, [degree])
 
@@ -92,7 +105,7 @@ export default function GraphView({
       ctx.globalAlpha = active ? 1 : 0.15
       ctx.beginPath()
       ctx.arc(n.x!, n.y!, r, 0, 2 * Math.PI)
-      ctx.fillStyle = typeColor(n.type)
+      ctx.fillStyle = nodeColorOf ? nodeColorOf(n) : typeColor(n.type)
       ctx.fill()
       if (n.id === selected || n.fx !== undefined) {
         ctx.lineWidth = (n.id === selected ? 3 : 1.5) / scale
@@ -109,7 +122,7 @@ export default function GraphView({
       ctx.fillText(n.id, n.x!, n.y! + r + 2 / scale)
       ctx.globalAlpha = 1
     },
-    [isActive, selected, focus, radius],
+    [isActive, selected, focus, radius, nodeColorOf],
   )
 
   const paintPointer = useCallback(
@@ -122,10 +135,14 @@ export default function GraphView({
     [radius],
   )
 
+  // On every edge: how many sources state it, in a small disc (dark from 2
+  // up), after the predicate when labels are shown.
   const drawLinkLabel = useCallback(
     (l: Link, ctx: CanvasRenderingContext2D, scale: number) => {
-      if (!showLinkLabels && !(focus && linkActive(l))) return
       if (!linkActive(l)) return
+      const withLabel = showLinkLabels || !!focus
+      const count = l.sources?.length ?? 0
+      if (!withLabel && !count) return
       const s = l.source as Node, t = l.target as Node
       if (s.x === undefined || t.x === undefined) return
       // Midpoint of the drawn edge: on a curved (quadratic Bézier) link that's
@@ -135,13 +152,29 @@ export default function GraphView({
       const y = cp ? 0.25 * s.y! + 0.5 * cp[1] + 0.25 * t.y! : (s.y! + t.y!) / 2
       const fontSize = Math.max(9 / scale, 2)
       ctx.font = `${fontSize}px Inter, system-ui, sans-serif`
-      const w = ctx.measureText(l.predicate).width
-      ctx.fillStyle = 'rgba(255,255,255,0.9)'
-      ctx.fillRect(x - w / 2 - 2 / scale, y - fontSize / 2 - 1 / scale, w + 4 / scale, fontSize + 2 / scale)
-      ctx.fillStyle = '#b45309'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText(l.predicate, x, y)
+      const r = fontSize * 0.72
+      let cx = x
+      if (withLabel) {
+        const label = linkLabel(l)
+        const w = ctx.measureText(label).width
+        const shift = count ? r + 1 / scale : 0 // room for the disc on the right
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'
+        ctx.fillRect(x - shift - w / 2 - 2 / scale, y - fontSize / 2 - 1 / scale, w + 4 / scale, fontSize + 2 / scale)
+        ctx.fillStyle = '#b45309'
+        ctx.fillText(label, x - shift, y)
+        cx = x - shift + w / 2 + 2 / scale + r
+      }
+      if (count) {
+        ctx.beginPath()
+        ctx.arc(cx, y, r, 0, 2 * Math.PI)
+        ctx.fillStyle = count > 1 ? '#0f172a' : '#94a3b8'
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.font = `600 ${fontSize * 0.85}px Inter, system-ui, sans-serif`
+        ctx.fillText(String(count), cx, y + fontSize * 0.04)
+      }
     },
     [showLinkLabels, focus, linkActive],
   )
@@ -150,7 +183,7 @@ export default function GraphView({
     <div ref={boxRef} className="graph-box">
       {graph.nodes.length === 0 ? (
         <div className="empty">
-          <p>Write some text and press <b>▶ Extract</b>.</p>
+          {emptyMessage ?? <p>Write some text and press <b>▶ Extract</b>.</p>}
           <p className="muted">Drag nodes to pin them · right-click to unpin · scroll to zoom</p>
         </div>
       ) : (
@@ -164,12 +197,30 @@ export default function GraphView({
           nodeLabel={(n) => `${n.id} (${n.type})`}
           nodeCanvasObject={drawNode}
           nodePointerAreaPaint={paintPointer}
-          linkColor={(l) => (linkActive(l) ? 'rgba(100,116,139,0.6)' : 'rgba(100,116,139,0.08)')}
-          linkWidth={(l) => (focus && linkActive(l) ? 2 : 1)}
+          linkColor={(l) =>
+            !linkActive(l)
+              ? 'rgba(100,116,139,0.08)'
+              : l.disputed && l.prevails === false
+                ? '#dc2626' // the weaker side of a dispute
+                : linkColorOf
+                  ? linkColorOf(l)
+                  : 'rgba(100,116,139,0.6)'
+          }
+          linkWidth={(l) => baseWidth(l) + (highlight && linkActive(l) ? 2 : focus && linkActive(l) ? 1 : 0)}
+          linkLineDash={(l) => (l.disputed ? [5, 3] : null)}
           linkCurvature={(l) => (l.curvature as number | undefined) ?? 0}
           linkDirectionalArrowLength={5}
           linkDirectionalArrowRelPos={0.92}
-          linkLabel={(l) => `${endId(l.source)} —${l.predicate}→ ${endId(l.target)}`}
+          linkLabel={(l) => {
+            const q = (v?: string | null) => (v ? ` (${v.toLowerCase()})` : '')
+            const lines = [`${endId(l.source)}${q(l.subject_qualifier)} —${l.predicate}→ ${endId(l.target)}${q(l.object_qualifier)}`]
+            if (l.sources?.length)
+              lines.push(`stated by ${l.sources.length} source${l.sources.length === 1 ? '' : 's'}: ${l.sources.join(', ')}`)
+            if (l.strength !== undefined) lines.push(`strength ${l.strength.toFixed(1)}`)
+            if (l.disputed)
+              lines.push(l.prevails === true ? 'disputed: stronger side' : l.prevails === false ? 'disputed: weaker side' : 'disputed: a draw')
+            return lines.join('<br>')
+          }}
           linkCanvasObjectMode={() => 'after'}
           linkCanvasObject={drawLinkLabel}
           onNodeHover={(n) => setHover(n ? n.id : null)}

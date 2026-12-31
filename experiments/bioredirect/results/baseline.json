@@ -1,0 +1,344 @@
+{
+ "dev": {
+  "entities": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 333,
+   "fp": 0,
+   "fn": 0
+  },
+  "entities_typed": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 333,
+   "fp": 0,
+   "fn": 0
+  },
+  "relations": {
+   "precision": 0.06456953642384106,
+   "recall": 0.27177700348432055,
+   "f1": 0.10434782608695652,
+   "tp": 78,
+   "fp": 1130,
+   "fn": 209
+  },
+  "relations_unlabeled": {
+   "precision": 0.19282511210762332,
+   "recall": 0.5993031358885017,
+   "f1": 0.2917726887192536,
+   "tp": 172,
+   "fp": 720,
+   "fn": 115
+  },
+  "entity_types": {
+   "labels": {
+    "CELL_LINE": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0
+    },
+    "CHEMICAL_ENTITY": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 52,
+     "fp": 0,
+     "fn": 0
+    },
+    "DISEASE_OR_PHENOTYPIC_FEATURE": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 92,
+     "fp": 0,
+     "fn": 0
+    },
+    "GENE_OR_GENE_PRODUCT": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 96,
+     "fp": 0,
+     "fn": 0
+    },
+    "ORGANISM_TAXON": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 33,
+     "fp": 0,
+     "fn": 0
+    },
+    "SEQUENCE_VARIANT": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 58,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "micro": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 333,
+    "fp": 0,
+    "fn": 0
+   },
+   "macro": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  "predicates": {
+   "labels": {
+    "ASSOCIATION": {
+     "precision": 0.06456953642384106,
+     "recall": 0.5777777777777777,
+     "f1": 0.11615785554728221,
+     "tp": 78,
+     "fp": 1130,
+     "fn": 57
+    },
+    "BIND": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 1
+    },
+    "NEGATIVE_CORRELATION": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 43
+    },
+    "POSITIVE_CORRELATION": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 108
+    }
+   },
+   "micro": {
+    "precision": 0.06456953642384106,
+    "recall": 0.27177700348432055,
+    "f1": 0.10434782608695652,
+    "tp": 78,
+    "fp": 1130,
+    "fn": 209
+   },
+   "macro": {
+    "precision": 0.016142384105960264,
+    "recall": 0.14444444444444443,
+    "f1": 0.029039463886820552
+   }
+  },
+  "typing": {
+   "accuracy": 1.0,
+   "confusion": {
+    "CHEMICAL_ENTITY": {
+     "CHEMICAL_ENTITY": 52
+    },
+    "GENE_OR_GENE_PRODUCT": {
+     "GENE_OR_GENE_PRODUCT": 96
+    },
+    "ORGANISM_TAXON": {
+     "ORGANISM_TAXON": 33
+    },
+    "DISEASE_OR_PHENOTYPIC_FEATURE": {
+     "DISEASE_OR_PHENOTYPIC_FEATURE": 92
+    },
+    "SEQUENCE_VARIANT": {
+     "SEQUENCE_VARIANT": 58
+    },
+    "CELL_LINE": {
+     "CELL_LINE": 2
+    }
+   }
+  }
+ },
+ "test": {
+  "entities": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 584,
+   "fp": 0,
+   "fn": 0
+  },
+  "entities_typed": {
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "tp": 584,
+   "fp": 0,
+   "fn": 0
+  },
+  "relations": {
+   "precision": 0.06718682271348071,
+   "recall": 0.34831460674157305,
+   "f1": 0.11264534883720931,
+   "tp": 155,
+   "fp": 2152,
+   "fn": 290
+  },
+  "relations_unlabeled": {
+   "precision": 0.15384615384615385,
+   "recall": 0.5842696629213483,
+   "f1": 0.24355971896955503,
+   "tp": 260,
+   "fp": 1430,
+   "fn": 185
+  },
+  "entity_types": {
+   "labels": {
+    "CELL_LINE": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 14,
+     "fp": 0,
+     "fn": 0
+    },
+    "CHEMICAL_ENTITY": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 85,
+     "fp": 0,
+     "fn": 0
+    },
+    "DISEASE_OR_PHENOTYPIC_FEATURE": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 169,
+     "fp": 0,
+     "fn": 0
+    },
+    "GENE_OR_GENE_PRODUCT": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 187,
+     "fp": 0,
+     "fn": 0
+    },
+    "ORGANISM_TAXON": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 56,
+     "fp": 0,
+     "fn": 0
+    },
+    "SEQUENCE_VARIANT": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "tp": 73,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "micro": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "tp": 584,
+    "fp": 0,
+    "fn": 0
+   },
+   "macro": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  "predicates": {
+   "labels": {
+    "ASSOCIATION": {
+     "precision": 0.06718682271348071,
+     "recall": 0.603112840466926,
+     "f1": 0.12090483619344773,
+     "tp": 155,
+     "fp": 2152,
+     "fn": 102
+    },
+    "BIND": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 2
+    },
+    "NEGATIVE_CORRELATION": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 58
+    },
+    "POSITIVE_CORRELATION": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0,
+     "tp": 0,
+     "fp": 0,
+     "fn": 128
+    }
+   },
+   "micro": {
+    "precision": 0.06718682271348071,
+    "recall": 0.34831460674157305,
+    "f1": 0.11264534883720931,
+    "tp": 155,
+    "fp": 2152,
+    "fn": 290
+   },
+   "macro": {
+    "precision": 0.016796705678370178,
+    "recall": 0.1507782101167315,
+    "f1": 0.030226209048361933
+   }
+  },
+  "typing": {
+   "accuracy": 1.0,
+   "confusion": {
+    "GENE_OR_GENE_PRODUCT": {
+     "GENE_OR_GENE_PRODUCT": 187
+    },
+    "DISEASE_OR_PHENOTYPIC_FEATURE": {
+     "DISEASE_OR_PHENOTYPIC_FEATURE": 169
+    },
+    "ORGANISM_TAXON": {
+     "ORGANISM_TAXON": 56
+    },
+    "SEQUENCE_VARIANT": {
+     "SEQUENCE_VARIANT": 73
+    },
+    "CHEMICAL_ENTITY": {
+     "CHEMICAL_ENTITY": 85
+    },
+    "CELL_LINE": {
+     "CELL_LINE": 14
+    }
+   }
+  }
+ }
+}

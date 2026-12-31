@@ -17,6 +17,9 @@ class ParagraphChunker(Chunker):
 
     Paragraphs longer than ``max_chars`` are split at sentence boundaries,
     and as a last resort at ``max_chars``.
+
+    Args:
+        max_chars: longest chunk, in characters.
     """
 
     def __init__(self, max_chars: int = 4000):

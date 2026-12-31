@@ -3,8 +3,9 @@ import yaml
 
 from graph_extraction.optimization import main as optimize_main
 from graph_extraction.core.types import Entity, Extraction, Relation
-from graph_extraction.evaluation import BenchmarkExample, graph_metrics, load_benchmark
-from graph_extraction.optimization import apply_search_params, optimize
+from graph_extraction.core.registry import ConfigError
+from graph_extraction.evaluation import METRICS, BenchmarkExample, MatchOptions, graph_metrics, load_benchmark
+from graph_extraction.optimization import apply_search_params, evaluate_pipeline, optimize
 
 
 def test_graph_metrics_compare_exact_entities_and_relations():
@@ -180,3 +181,86 @@ def test_optimizer_cli_reads_dataset_and_output_paths_from_yaml(tmp_path, capsys
     assert 32 <= best_config["extractor"]["max_tokens"] <= 64
     assert "optimization" not in best_config
     assert "best_config:" in capsys.readouterr().out
+
+
+def _gold(entities, relations=()):
+    return BenchmarkExample(
+        text="text",
+        entities=[Entity(name=n, type=t) for n, t in entities],
+        relations=[Relation(subject=s, predicate=p, object=o) for s, p, o in relations],
+    )
+
+
+def test_graph_metrics_match_aliases_like_eval():
+    # The linker renamed "BC" to the ontology label and kept "BC" as an alias.
+    gold = _gold([("BC", "DISEASE"), ("TP53", "GENE")], [("TP53", "CAUSES", "BC")])
+    prediction = Extraction(
+        entities=[Entity(name="breast cancer", type="DISEASE", aliases=["BC"]), Entity(name="TP53", type="GENE")],
+        relations=[Relation(subject="TP53", predicate="CAUSES", object="breast cancer")],
+    )
+    metrics = graph_metrics([prediction], [gold])
+    assert metrics["entity_f1"] == metrics["relation_f1"] == metrics["graph_f1"] == 1
+    assert graph_metrics([prediction], [gold], MatchOptions(use_aliases=False))["entity_f1"] == 0.5
+
+
+def test_graph_metrics_normalise_names_and_report_extra_metrics():
+    gold = _gold([("pancreas", "ORGAN"), ("insulin", "PROTEIN")], [("insulin", "PRODUCED_IN", "pancreas")])
+    prediction = Extraction(
+        entities=[Entity(name="the Pancreas", type="ORGAN"), Entity(name="insulin", type="HORMONE")],
+        relations=[Relation(subject="insulin", predicate="MADE_IN", object="the Pancreas")],
+    )
+    metrics = graph_metrics([prediction], [gold])
+    assert metrics["entity_untyped_f1"] == 1  # both found
+    assert metrics["entity_f1"] == 0.5  # one type wrong
+    assert metrics["relation_f1"] == 0  # wrong predicate
+    assert metrics["relation_unlabeled_f1"] == 1  # right edge
+    assert set(metrics) == METRICS
+
+
+def test_graph_metrics_fuzzy_mode():
+    gold = _gold([("trp repressor", "PROTEIN")])
+    prediction = Extraction(entities=[Entity(name="trp repressor protein", type="PROTEIN")], relations=[])
+    assert graph_metrics([prediction], [gold])["entity_f1"] == 0
+    assert graph_metrics([prediction], [gold], MatchOptions(match="fuzzy"))["entity_f1"] == 1
+
+
+def _benchmark():
+    return [_gold([("INS", "GENE"), ("insulin", "PROTEIN"), ("pancreas", "ORGAN")],
+                  [("INS", "ENCODES", "insulin"), ("insulin", "PRODUCED_IN", "pancreas")])]
+
+
+def _experiment(**extra):
+    return {
+        "extractor": {"name": "llm", "llm": "fake"},
+        "sink": "networkx",
+        "optimization": {
+            "n_trials": 1,
+            "objective": "graph_f1",
+            "search_space": {"extractor.max_tokens": {"type": "int", "low": 32, "high": 64}},
+        },
+        **extra,
+    }
+
+
+def test_optimize_reads_match_options_from_evaluation_section():
+    config = _experiment(evaluation={"match": "fuzzy", "gold_dir": "ignored"})
+    _, best_config, metrics = optimize(config, _benchmark(), {"enabled": False})
+    assert metrics["graph_f1"] == 1
+    assert best_config["evaluation"] == {"match": "fuzzy", "gold_dir": "ignored"}
+
+    with pytest.raises(ConfigError, match="Invalid evaluation config"):
+        optimize(_experiment(evaluation={"match": "approx"}), _benchmark(), {"enabled": False})
+
+
+def test_optimize_keeps_ontologies(tmp_path):
+    obo = tmp_path / "t.obo"
+    obo.write_text("format-version: 1.2\nontology: t\n\n[Term]\nid: T:1\nname: pancreas\n")
+    config = _experiment(
+        ontologies=[{"name": "obo", "path": str(obo), "type": "ORGAN"}],
+        linker={"embedder": "fake", "cache_dir": None},
+    )
+    _, best_config, _ = optimize(config, _benchmark(), {"enabled": False})
+    assert best_config["ontologies"] == config["ontologies"]
+    # Trials really link to the ontology: pancreas gets its concept ID.
+    _, predictions = evaluate_pipeline(best_config, _benchmark())
+    assert {e.name: e.id for e in predictions[0].entities}["pancreas"] == "T:1"

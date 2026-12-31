@@ -1,15 +1,35 @@
 import type { LinkObject, NodeObject } from 'react-force-graph-2d'
-import type { GraphJSON } from './api'
+import type { EdgeRef, GraphJSON } from './api'
 
-export type Node = NodeObject<{ id: string; type: string }>
-export type Link = LinkObject<Node, { predicate: string }>
+export type Node = NodeObject<{ id: string; type: string; sources?: string[] }>
+export type Link = LinkObject<
+  Node,
+  {
+    predicate: string
+    sources?: string[]
+    subject_qualifier?: string | null
+    object_qualifier?: string | null
+    strength?: number
+    disputed?: boolean
+    prevails?: boolean
+  }
+>
 export type Graph = { nodes: Node[]; links: Link[] }
 
 /** force-graph replaces link endpoints with node objects once it runs. */
 export const endId = (end: Link['source']): string =>
   typeof end === 'object' && end !== null ? String(end.id) : String(end)
 
-export const linkKey = (l: Link) => `${endId(l.source)}|${l.predicate}|${endId(l.target)}`
+export const linkKey = (l: Link) =>
+  `${endId(l.source)}|${l.predicate}|${endId(l.target)}|${l.subject_qualifier ?? ''}|${l.object_qualifier ?? ''}`
+
+/** ↑ / ↓ for INCREASED / DECREASED; other qualifiers in lower case. */
+export const qualifierMark = (q?: string | null) =>
+  !q ? '' : q === 'INCREASED' ? '↑' : q === 'DECREASED' ? '↓' : q.toLowerCase()
+
+/** Predicate with qualifiers: "↑WORSENS" = a high subject worsens the object. */
+export const linkLabel = (l: { predicate: string; subject_qualifier?: string | null; object_qualifier?: string | null }) =>
+  `${qualifierMark(l.subject_qualifier)}${l.predicate}${qualifierMark(l.object_qualifier)}`
 
 /**
  * Merge an incoming graph into the current one. Existing node objects are
@@ -49,6 +69,11 @@ export function typeColor(type: string): string {
   return c
 }
 
+/** Colour per source document, distinct from the entity-type palette. */
+const SOURCE_PALETTE = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#dc2626', '#0891b2', '#4d7c0f', '#ea580c', '#c026d3']
+export const sourceColor = (sources: string[], name: string): string =>
+  SOURCE_PALETTE[Math.max(0, sources.indexOf(name)) % SOURCE_PALETTE.length]
+
 /** Curve parallel links between the same pair so their labels don't overlap. */
 export function assignCurvature(g: Graph): Graph {
   const groups = new Map<string, Link[]>()
@@ -72,3 +97,11 @@ export function assignCurvature(g: Graph): Graph {
   }
   return g
 }
+
+/** Key of a relation from the backend's insights, as ``linkKey`` of its link. */
+export const edgeKey = (e: EdgeRef) =>
+  `${e.subject}|${e.predicate}|${e.object}|${e.subject_qualifier ?? ''}|${e.object_qualifier ?? ''}`
+
+/** Colour per knowledge cluster. */
+const CLUSTER_PALETTE = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#0891b2', '#db2777', '#ca8a04', '#4f46e5', '#059669', '#dc2626']
+export const clusterColor = (i: number) => CLUSTER_PALETTE[i % CLUSTER_PALETTE.length]

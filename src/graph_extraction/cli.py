@@ -13,6 +13,7 @@ from pathlib import Path
 from .core.config import load_config
 from .core.pipeline import Pipeline
 from .core.registry import ConfigError, RegistryError
+from .discovery.runner import discover
 from .evaluation.runner import evaluate
 from .tracking import ExperimentTracker, pipeline_tracking_params
 
@@ -20,13 +21,17 @@ from .tracking import ExperimentTracker, pipeline_tracking_params
 USER_ERRORS = (ConfigError, RegistryError, ImportError, OSError, ValueError)
 
 
-def _read_inputs(paths: list[str]) -> list[str]:
+def _read_inputs(paths: list[str]) -> dict[str, str]:
+    """Each input is a source, named after its file ("stdin" for piped text);
+    a full path is used when two files share a name."""
     if not paths or paths == ["-"]:
-        return [sys.stdin.read()]
-    return [
-        sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8")
-        for p in paths
-    ]
+        return {"stdin": sys.stdin.read()}
+    stems = [Path(p).stem for p in paths]
+    out = {}
+    for p, stem in zip(paths, stems):
+        name = "stdin" if p == "-" else stem if stems.count(stem) == 1 else p
+        out[name] = sys.stdin.read() if p == "-" else Path(p).read_text(encoding="utf-8")
+    return out
 
 
 def _logging(verbose: bool) -> None:
@@ -65,15 +70,55 @@ def eval_main(argv: list[str]) -> int:
     return 0
 
 
+def discover_main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="graph-extraction discover",
+        description="Find relation paths that only exist when the SOURCES are combined.",
+    )
+    parser.add_argument("config", help="YAML pipeline config")
+    parser.add_argument("sources", nargs="+", help="two or more text files, one per source")
+    parser.add_argument("--max-hops", type=int, help="longest path in edges (default: discovery.max_hops or 2)")
+    parser.add_argument("--directed", action="store_true", help="only follow relations along their arrows (chains only)")
+    parser.add_argument("--all-paths", action="store_true", help="also list paths that extend a shorter cross-source path")
+    parser.add_argument("--start-types", nargs="+", metavar="TYPE", help="only paths starting at these entity types")
+    parser.add_argument("--end-types", nargs="+", metavar="TYPE", help="only paths ending at these entity types")
+    parser.add_argument("-n", "--limit", type=int, help="report at most N paths (default: 1000)")
+    parser.add_argument("-o", "--output", help="JSON report path (default: out/discovery/<config name>.json)")
+    parser.add_argument("-v", "--verbose", action="store_true", help="show warnings and progress")
+    args = parser.parse_args(argv)
+    _logging(args.verbose)
+
+    try:
+        report = discover(
+            args.config, args.sources, max_hops=args.max_hops, undirected=False if args.directed else None,
+            minimal=False if args.all_paths else None, start_types=args.start_types,
+            end_types=args.end_types, limit=args.limit, output=args.output,
+        )
+        if report.settings.output is None:
+            report.settings.output = Path("out/discovery") / f"{Path(args.config).stem}.json"
+            report.write()
+    except USER_ERRORS as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+    print(report.summary())
+    print(f"\nReport written to {report.settings.output}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ["eval"]:
         return eval_main(argv[1:])
+    if argv[:1] == ["discover"]:
+        return discover_main(argv[1:])
 
     parser = argparse.ArgumentParser(
         prog="graph-extraction",
         description=__doc__.splitlines()[2],
-        epilog='To score a config against a gold set, run "graph-extraction eval CONFIG" (see "eval -h").',
+        epilog='To score a config against a gold set, run "graph-extraction eval CONFIG" (see "eval -h"). '
+        'To find paths that only exist when several sources are combined, run '
+        '"graph-extraction discover CONFIG SOURCE SOURCE..." (see "discover -h").',
     )
     parser.add_argument("config", help="YAML pipeline config")
     parser.add_argument(
@@ -101,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
             {
                 **pipeline_tracking_params(config),
                 "input_count": len(texts),
-                "input_characters": sum(map(len, texts)),
+                "input_characters": sum(map(len, texts.values())),
             }
         )
         with pipeline:
@@ -125,10 +170,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # Summarise to stderr so stdout stays clean for sinks that write there.
     if hasattr(result, "number_of_nodes"):
+        disputed = sum(1 for *_, d in result.edges(data=True) if d.get("disputed"))
         print(
-            f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations",
+            f"{result.number_of_nodes()} entities, {result.number_of_edges()} relations"
+            + (f", {disputed} disputed" if disputed else ""),
             file=sys.stderr,
         )
+    for source in pipeline.sink.source_table.values():
+        print(f"  source {source.name}: {source.summary()}", file=sys.stderr)
     return 0
 
 

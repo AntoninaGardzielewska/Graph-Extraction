@@ -17,6 +17,8 @@ class AnthropicClient(LLMClient):
             ``base_url``...). Credentials come from the environment.
     """
 
+    requires = ("anthropic",)
+
     def __init__(
         self,
         model: str = "claude-haiku-5-5",

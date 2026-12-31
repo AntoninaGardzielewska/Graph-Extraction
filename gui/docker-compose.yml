@@ -3,6 +3,10 @@ services:
     build:
       context: ..
       dockerfile: gui/backend/Dockerfile
+      args:
+        # Optional pipeline blocks (embedding linker, semantic chunker, ontologies, GLiNER/GLiREL),
+        # installed by default. A smaller image without them: GUI_EXTRAS= docker compose up --build
+        EXTRAS: ${GUI_EXTRAS-embeddings ontologies gliner}
     env_file:
       - path: ../.env          # ANTHROPIC_API_KEY=sk-ant-...
         required: false
@@ -11,8 +15,16 @@ services:
       MLFLOW_ENABLED: ${MLFLOW_ENABLED:-true}
       MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-sqlite:////mlflow/mlflow.db}
       MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME:-graph-extraction-gui}
+      # The image has no git, so MLflow can't record a commit; don't warn about it on every run.
+      GIT_PYTHON_REFRESH: quiet
     volumes:
       - ./mlflow:/mlflow
+      # Kept between containers: downloaded embedding models and ontology embeddings
+      # (embedding MONDO once takes minutes).
+      - ./cache/huggingface:/root/.cache/huggingface
+      - ./cache/graph_extraction:/root/.cache/graph_extraction
+      # The repo's data folder, read-only: ontology files as /data/ontologies/mondo.obo.
+      - ../data:/data:ro
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 10s

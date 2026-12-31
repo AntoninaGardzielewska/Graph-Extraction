@@ -16,6 +16,9 @@ class SentenceTransformersEmbedder(Embedder):
         batch_size: texts per forward pass.
     """
 
+    requires = ("sentence_transformers",)
+    extra = "embeddings"
+
     def __init__(
         self,
         model: str = "sentence-transformers/all-MiniLM-L6-v2",

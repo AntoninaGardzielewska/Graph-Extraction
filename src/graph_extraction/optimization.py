@@ -14,10 +14,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from .core.config import STAGES, load_config
 from .core.pipeline import Pipeline
 from .core.registry import ConfigError, RegistryError
-from .core.types import Entity, Extraction, Relation
-from .evaluation import BenchmarkExample, graph_metrics, load_benchmark
+from .core.types import Extraction
+from .evaluation import METRICS, BenchmarkExample, MatchOptions, graph_metrics, load_benchmark
 from .stages.linker.embedding import EmbeddingLinker
 from .stages.linker.index import InMemoryIndex
+from .stages.sink.memory import MemorySink
 from .tracking import ExperimentTracker, pipeline_tracking_params
 
 _logger = logging.getLogger(__name__)
@@ -38,11 +39,19 @@ class OptimizationConfig(BaseModel):
     search_space: dict[str, dict[str, Any]] = Field(default_factory=dict)
 
 
-METRICS = {
-    f"{kind}_{metric}"
-    for kind in ("entity", "relation", "graph")
-    for metric in ("precision", "recall", "f1")
-}
+# Config sections every trial (and the saved best config) keeps: the stages,
+# the ontologies they link to, and the evaluation match options.
+TRIAL_SECTIONS = (*STAGES, "ontologies", "evaluation")
+
+
+def match_options(config: Mapping[str, Any]) -> MatchOptions:
+    """Match options from the config's ``evaluation`` section, so the
+    optimizer scores exactly like ``graph-extraction eval``."""
+    section = config.get("evaluation") or {}
+    try:
+        return MatchOptions(**{k: v for k, v in section.items() if k in MatchOptions.model_fields})
+    except ValueError as e:
+        raise ConfigError(f"Invalid evaluation config: {e}") from None
 
 
 def _validate_search_space(search_space: Mapping[str, Mapping[str, Any]]) -> None:
@@ -133,33 +142,25 @@ def apply_search_params(config: dict[str, Any], params: Mapping[str, Any]) -> No
         current[parts[-1]] = value
 
 
-def _extraction_from_graph(graph) -> Extraction:
-    entities = [
-        Entity(name=name, type=data.get("type", "OTHER"))
-        for name, data in graph.nodes(data=True)
-    ]
-    relations = [
-        Relation(subject=source, predicate=data.get("predicate", key), object=target)
-        for source, target, key, data in graph.edges(keys=True, data=True)
-    ]
-    return Extraction(entities=entities, relations=relations)
-
-
 def evaluate_pipeline(
     config: Mapping[str, Any], benchmark: list[BenchmarkExample]
 ) -> tuple[dict[str, float], list[Extraction]]:
-    """Run each record with isolated linker state and score the resulting graphs."""
+    """Run each record with isolated linker state and score it like ``eval``.
+
+    One pipeline is built for all records (so models and ontology indexes
+    load once); the linker's seen-entities index and the sink are reset per
+    record. Predictions keep their aliases, so linked mentions still match.
+    """
     pipeline_config = copy.deepcopy(dict(config))
-    pipeline_config["sink"] = {"name": "networkx"}
+    pipeline_config["sink"] = "memory"
     predictions = []
     with Pipeline.from_config(pipeline_config) as pipeline:
         for example in benchmark:
             if isinstance(pipeline.linker, EmbeddingLinker):
                 pipeline.linker.index = InMemoryIndex()
-            graph = pipeline.run(example.text)
-            predictions.append(_extraction_from_graph(graph))
-            graph.clear()
-    return graph_metrics(predictions, benchmark), predictions
+            pipeline.sink = MemorySink()
+            predictions.append(pipeline.run(example.text))
+    return graph_metrics(predictions, benchmark, match_options(config)), predictions
 
 
 def create_study(config: OptimizationConfig) -> optuna.Study:
@@ -203,7 +204,8 @@ def optimize(
             f"choose one of {sorted(METRICS)}"
         )
 
-    stage_config = {key: copy.deepcopy(config[key]) for key in STAGES if key in config}
+    stage_config = {key: copy.deepcopy(config[key]) for key in TRIAL_SECTIONS if key in config}
+    match_options(stage_config)  # fail before the first trial, not during it
     tracker = ExperimentTracker(tracking_config)
     study = create_study(optimization_config)
     best_config: dict[str, Any] = {}

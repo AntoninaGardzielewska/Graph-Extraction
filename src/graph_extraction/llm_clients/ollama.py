@@ -8,7 +8,13 @@ from .base import LLMClient, T
 
 @register("llm", "ollama")
 class OllamaClient(LLMClient):
-    """A local model served by Ollama's chat API."""
+    """A local model served by Ollama's chat API.
+
+    Args:
+        model: an Ollama model tag, pulled with ``ollama pull``.
+        base_url: where Ollama listens.
+        timeout: seconds to wait for one reply.
+    """
 
     def __init__(
         self,

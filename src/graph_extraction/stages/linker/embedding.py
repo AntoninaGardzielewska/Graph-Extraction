@@ -60,6 +60,9 @@ class EmbeddingLinker(Linker):
             default).
     """
 
+    requires = ("numpy", "sentence_transformers")  # the default embedder
+    extra = "embeddings"
+
     def __init__(
         self,
         embedder: Embedder | Spec | None = None,
@@ -170,11 +173,13 @@ class EmbeddingLinker(Linker):
                 c = self.index.add(ent.name, ent.type, name_vec, ctx_vec)
             elif not new:
                 self.index.merge(c, ent.name, ent.type, name_vec, ctx_vec)
+            for alias in ent.aliases:  # e.g. "High blood viscosity" from the extractor
+                self.index.add_alias(c, alias)
             mapping[ent.name] = c
             if c not in touched:
                 touched.append(c)
 
-        relations: dict[tuple[str, str, str], Relation] = {}
+        relations: dict[tuple, Relation] = {}
         for r in ex.relations:
             if r.subject in dropped or r.object in dropped:
                 continue
@@ -183,7 +188,8 @@ class EmbeddingLinker(Linker):
             if subj == obj and r.subject != r.object:
                 log.warning("Dropping self-loop after linking: %s -%s-> %s", r.subject, r.predicate, r.object)
                 continue
-            relations.setdefault((subj, r.predicate, obj), Relation(subject=subj, predicate=r.predicate, object=obj))
+            rel = r.model_copy(update={"subject": subj, "object": obj})  # keeps the qualifiers
+            relations.setdefault(rel.key(), rel)
 
         return Extraction(
             entities=[Entity(name=c.name, type=c.type, aliases=list(c.aliases), id=c.id) for c in touched],
