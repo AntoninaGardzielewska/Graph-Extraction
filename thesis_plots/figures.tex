@@ -1,0 +1,64 @@
+% Needs \usepackage{graphicx,booktabs}. Paths are relative to thesis_plots/.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/01_goldsets.pdf}
+  \caption{Document length and annotation density of the five gold sets (all documents). Boxes show quartiles, whiskers 1.5 times the interquartile range; outliers are omitted. Word counts are on a logarithmic scale.}
+  \label{fig:goldsets}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/02_goldsets_f1.pdf}
+  \caption{Micro F1 of the LLM extractor with Claude Opus 5.6 on the five gold sets (50 documents each), exact name matching. Error bars are 95\% bootstrap confidence intervals over documents.}
+  \label{fig:goldsets-f1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/02_goldsets_precision.pdf}
+  \caption{Micro precision of the LLM extractor with Claude Opus 5.6 on the five gold sets (50 documents each), exact name matching. Error bars are 95\% bootstrap confidence intervals over documents.}
+  \label{fig:goldsets-precision}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/02_goldsets_recall.pdf}
+  \caption{Micro recall of the LLM extractor with Claude Opus 5.6 on the five gold sets (50 documents each), exact name matching. Error bars are 95\% bootstrap confidence intervals over documents.}
+  \label{fig:goldsets-recall}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/03_goldsets_precision_recall.pdf}
+  \caption{Precision, recall and F1 of Claude Opus 5.6 for entities and relations on the five gold sets (50 documents each), exact matching. Error bars are 95\% bootstrap confidence intervals over documents.}
+  \label{fig:goldsets-precision-recall}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/04_relation_errors.pdf}
+  \caption{Causes of relation errors with Claude Opus 5.6: false positives (top) and false negatives (bottom). Shares below 7\% are not labelled.}
+  \label{fig:relation-errors}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/05_entity_types.pdf}
+  \caption{F1 of Claude Opus 5.6 per entity type, exact matching; $n$ is the number of gold entities in the sample. At most six types are shown per set.}
+  \label{fig:entity-types}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/06_predicates.pdf}
+  \caption{F1 of Claude Opus 5.6 per predicate, exact matching; $n$ is the number of gold relations in the sample. At most eight predicates are shown per set.}
+  \label{fig:predicates}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{pdf/07_opus_vs_haiku.pdf}
+  \caption{Micro F1 of Claude Haiku 5.5 and Claude Opus 5.6 on the same 50 documents per gold set, for entities (top) and relations (bottom), exact matching. Error bars are 95\% bootstrap confidence intervals over documents.}
+  \label{fig:opus-vs-haiku}
+\end{figure}

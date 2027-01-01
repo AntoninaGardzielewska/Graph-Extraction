@@ -1,0 +1,11 @@
+Gold set,Task,Docs,Haiku,Opus,Difference,95% CI of difference,Clear difference
+BioREDirect,Entities,50,0.583,0.815,+0.232,+0.190 to +0.275,yes
+DiMB-RE,Entities,50,0.510,0.607,+0.096,+0.061 to +0.132,yes
+Pathway Curation,Entities,50,0.544,0.640,+0.096,+0.060 to +0.130,yes
+ProcessBank,Entities,50,0.378,0.461,+0.082,+0.045 to +0.126,yes
+RegulaTome,Entities,50,0.640,0.739,+0.099,+0.054 to +0.150,yes
+BioREDirect,Relations,50,0.187,0.424,+0.238,+0.176 to +0.306,yes
+DiMB-RE,Relations,50,0.278,0.313,+0.034,-0.024 to +0.099,no
+Pathway Curation,Relations,50,0.150,0.190,+0.040,+0.006 to +0.079,yes
+ProcessBank,Relations,50,0.020,0.123,+0.103,+0.062 to +0.153,yes
+RegulaTome,Relations,50,0.318,0.360,+0.042,-0.026 to +0.108,no
